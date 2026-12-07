@@ -1,0 +1,1023 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BreBryBro/trial-penalty-method/schema/report.schema.json",
+  "title": "report",
+  "description": "Output of the method. Descriptive only; the causal_use_warning travels with every report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "method_version",
+    "estimand",
+    "causal_use_warning",
+    "min_sample_n_floor",
+    "unit_of_analysis",
+    "strata",
+    "statute_version_boundaries",
+    "dimensions",
+    "outcomes",
+    "coverage",
+    "cells",
+    "group_contrasts"
+  ],
+  "properties": {
+    "method_version": {
+      "type": "string"
+    },
+    "estimand": {
+      "const": "descriptive"
+    },
+    "causal_use_warning": {
+      "type": "string",
+      "minLength": 1
+    },
+    "min_sample_n_floor": {
+      "type": "integer",
+      "minimum": 250
+    },
+    "unit_of_analysis": {
+      "const": "case_statute"
+    },
+    "strata": {
+      "const": [
+        "county",
+        "statute",
+        "statute_version"
+      ]
+    },
+    "statute_version_boundaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "description": "Boundary dates that split each statute into versions; default 2026-01-01, the effective date in the history note of 21 O.S. 20A-20L and 20O-20Q (Added by Laws 2024, c. 366 ... eff. Jan. 1, 2026). Working assumption (operator), unverified: the 2026 classes apply by offense date. The statute's effective date is 2026-01-01 (Laws 2024, c. 366). The statute does not say how it reaches offenses committed earlier."
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "description": "Exclusion counts, join coverage, fan-out ratio and source disagreements (see DATA-DICTIONARY.md)."
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "county",
+          "statute",
+          "statute_version",
+          "dimension",
+          "group",
+          "label",
+          "arms",
+          "group_sizes",
+          "county_statute_coverage",
+          "min_sample_n_floor",
+          "outcome",
+          "floor_applies_to",
+          "status",
+          "estimate"
+        ],
+        "properties": {
+          "county": {
+            "type": "string",
+            "minLength": 1
+          },
+          "statute": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Base statute section."
+          },
+          "statute_version": {
+            "type": "string",
+            "pattern": "^(before [0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2} to before [0-9]{4}-[0-9]{2}-[0-9]{2}|on or after [0-9]{4}-[0-9]{2}-[0-9]{2})$",
+            "description": "Offense-date interval of the statute version (METHOD.md section 7). Working assumption (operator), unverified: the 2026 classes apply by offense date. The statute's effective date is 2026-01-01 (Laws 2024, c. 366). The statute does not say how it reaches offenses committed earlier."
+          },
+          "dimension": {
+            "enum": [
+              "all",
+              "race",
+              "sex"
+            ]
+          },
+          "group": {
+            "type": "string",
+            "description": "'all' under dimension all; otherwise a published category, 'unknown' or 'demographic_unknown'."
+          },
+          "label": {
+            "enum": [
+              "plea-vs-trial outcome association",
+              "demographic-disparity association"
+            ]
+          },
+          "arms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "plea",
+              "trial"
+            ],
+            "properties": {
+              "plea": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "n_units",
+                  "n_lines",
+                  "n_life_death",
+                  "n_finite_term"
+                ],
+                "properties": {
+                  "n_units": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Case-statute units in the arm (one per case per statute and version)."
+                  },
+                  "n_lines": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Sentence lines collapsed into those units."
+                  },
+                  "n_life_death": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Units with any line flagged life, death or life without parole."
+                  },
+                  "n_finite_term": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+                  }
+                }
+              },
+              "trial": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "n_units",
+                  "n_lines",
+                  "n_life_death",
+                  "n_finite_term"
+                ],
+                "properties": {
+                  "n_units": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Case-statute units in the arm (one per case per statute and version)."
+                  },
+                  "n_lines": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Sentence lines collapsed into those units."
+                  },
+                  "n_life_death": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Units with any line flagged life, death or life without parole."
+                  },
+                  "n_finite_term": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+                  }
+                }
+              }
+            }
+          },
+          "group_sizes": {
+            "type": "object",
+            "description": "Every group in this stratum and dimension (unknown and demographic_unknown always present for race and sex) with its plea and trial case-statute unit counts.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "plea",
+                "trial"
+              ],
+              "properties": {
+                "plea": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "trial": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "county_statute_coverage": {
+            "type": "object",
+            "description": "For the cell's county: sentence lines of plea or trial cases, and how many of them have a statute and a settled statute version.",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "min_sample_n_floor": {
+            "type": "integer",
+            "minimum": 250
+          },
+          "outcome": {
+            "enum": [
+              "finite_sentence_years",
+              "life_death_share"
+            ]
+          },
+          "floor_applies_to": {
+            "enum": [
+              "n_finite_term",
+              "n_units"
+            ]
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "INCONCLUSIVE"
+            ]
+          },
+          "estimate": {
+            "description": "null when status is INCONCLUSIVE."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "INCONCLUSIVE"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "estimate": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "finite_sentence_years"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "floor_applies_to": {
+                  "const": "n_finite_term"
+                },
+                "estimate": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "plea",
+                        "trial",
+                        "trial_minus_plea_mean_years",
+                        "trial_minus_plea_ci95",
+                        "ci_method",
+                        "welch_t",
+                        "p_value",
+                        "cohens_d"
+                      ],
+                      "properties": {
+                        "plea": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "mean_years",
+                            "sd_years",
+                            "median_years",
+                            "p25_years",
+                            "p75_years"
+                          ],
+                          "properties": {
+                            "mean_years": {
+                              "type": "number"
+                            },
+                            "sd_years": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "median_years": {
+                              "type": "number"
+                            },
+                            "p25_years": {
+                              "type": "number"
+                            },
+                            "p75_years": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "trial": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "mean_years",
+                            "sd_years",
+                            "median_years",
+                            "p25_years",
+                            "p75_years"
+                          ],
+                          "properties": {
+                            "mean_years": {
+                              "type": "number"
+                            },
+                            "sd_years": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "median_years": {
+                              "type": "number"
+                            },
+                            "p25_years": {
+                              "type": "number"
+                            },
+                            "p75_years": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "trial_minus_plea_mean_years": {
+                          "type": "number"
+                        },
+                        "trial_minus_plea_ci95": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          ]
+                        },
+                        "ci_method": {
+                          "const": "welch_satterthwaite_t"
+                        },
+                        "welch_t": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "p_value": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cohens_d": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "life_death_share"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "floor_applies_to": {
+                  "const": "n_units"
+                },
+                "estimate": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "plea",
+                        "trial",
+                        "ci_method",
+                        "trial_minus_plea_share",
+                        "cohens_h",
+                        "test",
+                        "z",
+                        "p_value"
+                      ],
+                      "properties": {
+                        "plea": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "share",
+                            "ci95"
+                          ],
+                          "properties": {
+                            "share": {
+                              "type": "number"
+                            },
+                            "ci95": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          }
+                        },
+                        "trial": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "share",
+                            "ci95"
+                          ],
+                          "properties": {
+                            "share": {
+                              "type": "number"
+                            },
+                            "ci95": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          }
+                        },
+                        "ci_method": {
+                          "const": "wilson_score"
+                        },
+                        "trial_minus_plea_share": {
+                          "type": "number"
+                        },
+                        "cohens_h": {
+                          "type": "number"
+                        },
+                        "test": {
+                          "enum": [
+                            "two_proportion_z_pooled",
+                            "fisher_exact_two_sided",
+                            null
+                          ]
+                        },
+                        "z": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "p_value": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "OK"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "estimate": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "group_contrasts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "county",
+          "statute",
+          "statute_version",
+          "dimension",
+          "group_a",
+          "group_b",
+          "label",
+          "contrast",
+          "sides",
+          "group_sizes",
+          "min_sample_n_floor",
+          "outcome",
+          "floor_applies_to",
+          "status",
+          "estimate"
+        ],
+        "properties": {
+          "county": {
+            "type": "string",
+            "minLength": 1
+          },
+          "statute": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Base statute section."
+          },
+          "statute_version": {
+            "type": "string",
+            "pattern": "^(before [0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2} to before [0-9]{4}-[0-9]{2}-[0-9]{2}|on or after [0-9]{4}-[0-9]{2}-[0-9]{2})$",
+            "description": "Offense-date interval of the statute version (METHOD.md section 7). Working assumption (operator), unverified: the 2026 classes apply by offense date. The statute's effective date is 2026-01-01 (Laws 2024, c. 366). The statute does not say how it reaches offenses committed earlier."
+          },
+          "dimension": {
+            "enum": [
+              "race",
+              "sex"
+            ]
+          },
+          "group_a": {
+            "type": "string",
+            "not": {
+              "enum": [
+                "unknown",
+                "demographic_unknown"
+              ]
+            },
+            "description": "Published category; sorts before group_b."
+          },
+          "group_b": {
+            "type": "string",
+            "not": {
+              "enum": [
+                "unknown",
+                "demographic_unknown"
+              ]
+            },
+            "description": "Published category; sorts after group_a."
+          },
+          "label": {
+            "const": "demographic-disparity association"
+          },
+          "contrast": {
+            "type": "string",
+            "description": "Definition of the contrast."
+          },
+          "sides": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "group_a",
+              "group_b"
+            ],
+            "properties": {
+              "group_a": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "plea",
+                  "trial"
+                ],
+                "properties": {
+                  "plea": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "n_units",
+                      "n_lines",
+                      "n_life_death",
+                      "n_finite_term"
+                    ],
+                    "properties": {
+                      "n_units": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Case-statute units in the arm (one per case per statute and version)."
+                      },
+                      "n_lines": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Sentence lines collapsed into those units."
+                      },
+                      "n_life_death": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with any line flagged life, death or life without parole."
+                      },
+                      "n_finite_term": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+                      }
+                    }
+                  },
+                  "trial": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "n_units",
+                      "n_lines",
+                      "n_life_death",
+                      "n_finite_term"
+                    ],
+                    "properties": {
+                      "n_units": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Case-statute units in the arm (one per case per statute and version)."
+                      },
+                      "n_lines": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Sentence lines collapsed into those units."
+                      },
+                      "n_life_death": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with any line flagged life, death or life without parole."
+                      },
+                      "n_finite_term": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+                      }
+                    }
+                  }
+                }
+              },
+              "group_b": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "plea",
+                  "trial"
+                ],
+                "properties": {
+                  "plea": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "n_units",
+                      "n_lines",
+                      "n_life_death",
+                      "n_finite_term"
+                    ],
+                    "properties": {
+                      "n_units": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Case-statute units in the arm (one per case per statute and version)."
+                      },
+                      "n_lines": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Sentence lines collapsed into those units."
+                      },
+                      "n_life_death": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with any line flagged life, death or life without parole."
+                      },
+                      "n_finite_term": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+                      }
+                    }
+                  },
+                  "trial": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "n_units",
+                      "n_lines",
+                      "n_life_death",
+                      "n_finite_term"
+                    ],
+                    "properties": {
+                      "n_units": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Case-statute units in the arm (one per case per statute and version)."
+                      },
+                      "n_lines": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Sentence lines collapsed into those units."
+                      },
+                      "n_life_death": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with any line flagged life, death or life without parole."
+                      },
+                      "n_finite_term": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "group_sizes": {
+            "type": "object",
+            "description": "Every group in this stratum and dimension (unknown and demographic_unknown always present for race and sex) with its plea and trial case-statute unit counts.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "plea",
+                "trial"
+              ],
+              "properties": {
+                "plea": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "trial": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "min_sample_n_floor": {
+            "type": "integer",
+            "minimum": 250
+          },
+          "outcome": {
+            "enum": [
+              "finite_sentence_years",
+              "life_death_share"
+            ]
+          },
+          "floor_applies_to": {
+            "enum": [
+              "n_finite_term",
+              "n_units"
+            ]
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "INCONCLUSIVE"
+            ]
+          },
+          "estimate": {
+            "description": "null when status is INCONCLUSIVE (any of the four arms below the floor)."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "INCONCLUSIVE"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "estimate": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "finite_sentence_years"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "floor_applies_to": {
+                  "const": "n_finite_term"
+                },
+                "estimate": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "group_a_trial_minus_plea_mean_years",
+                        "group_b_trial_minus_plea_mean_years",
+                        "difference_years",
+                        "difference_ci95",
+                        "ci_method",
+                        "t",
+                        "df",
+                        "p_value"
+                      ],
+                      "properties": {
+                        "group_a_trial_minus_plea_mean_years": {
+                          "type": "number"
+                        },
+                        "group_b_trial_minus_plea_mean_years": {
+                          "type": "number"
+                        },
+                        "difference_years": {
+                          "type": "number",
+                          "description": "group_a gap minus group_b gap."
+                        },
+                        "difference_ci95": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          ]
+                        },
+                        "ci_method": {
+                          "const": "welch_satterthwaite_t"
+                        },
+                        "t": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "df": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "p_value": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "life_death_share"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "floor_applies_to": {
+                  "const": "n_units"
+                },
+                "estimate": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "group_a_trial_minus_plea_share",
+                        "group_b_trial_minus_plea_share",
+                        "difference_share",
+                        "difference_ci95",
+                        "ci_method",
+                        "test",
+                        "z",
+                        "p_value"
+                      ],
+                      "properties": {
+                        "group_a_trial_minus_plea_share": {
+                          "type": "number"
+                        },
+                        "group_b_trial_minus_plea_share": {
+                          "type": "number"
+                        },
+                        "difference_share": {
+                          "type": "number",
+                          "description": "group_a gap minus group_b gap."
+                        },
+                        "difference_ci95": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          ]
+                        },
+                        "ci_method": {
+                          "const": "wald_unpooled_normal"
+                        },
+                        "test": {
+                          "enum": [
+                            "wald_unpooled_z",
+                            null
+                          ]
+                        },
+                        "z": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "p_value": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "OK"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "estimate": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
