@@ -36,6 +36,12 @@ and the public documents in this repository are checked by a case-insensitive su
 warning text above, which has to name the readings it rules out. The quoted list below is the
 rule's definition and is also exempt.
 
+The rule is also enforced at run time on every assembled report. Before a report is returned or
+written, every string in it is checked, keys included and values taken from the input included
+(county, statute, race and sex labels). There the one exemption is the exact warning text in the
+`causal_use_warning` field. Any hit stops the run with an error that names each JSON path and its
+tokens, and no report is written; the code never relabels an input value to pass the check.
+
 <!-- forbidden-token-list:start -->
 
 The forbidden set has three parts:
