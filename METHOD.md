@@ -125,7 +125,10 @@ lookup for people the extract does not carry.
 
 **Race** is used exactly as published. The code does not recode, merge or infer a category. The
 only values rewritten are blank, missing and `Not Reported`, which go to the explicit `unknown`
-bucket.
+bucket. A published value such as `Unknown` or `UNKNOWN` is a race category of its own and is never
+merged into that bucket: only the exact names the code gives its own buckets, `unknown` and
+`demographic_unknown`, are reserved, and a race value equal to either of them stops the run with an
+error.
 
 **Sex** uses one pre-registered map: `M` and `Male` become `Male`; `F` and `Female` become
 `Female`; `U` and missing become `unknown`. Any other code stops the run with an error, so a new

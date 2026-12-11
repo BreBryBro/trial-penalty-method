@@ -32,7 +32,7 @@
           "string",
           "null"
         ],
-        "description": "Race as published, verbatim. null, empty and 'Not Reported' become the unknown bucket. No other value is changed."
+        "description": "Race as published, verbatim. null, empty and 'Not Reported' become the unknown bucket. No other value is changed. The exact values 'unknown' and 'demographic_unknown' are reserved for the code's missing-data buckets and are rejected; any other spelling, such as 'Unknown' or 'UNKNOWN', is a published category of its own."
       },
       "sex": {
         "type": [

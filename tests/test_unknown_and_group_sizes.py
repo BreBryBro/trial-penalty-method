@@ -3,11 +3,17 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from helpers import Tables, cells
+from jsonschema import Draft202012Validator
 from trial_penalty_method import build_report
 from trial_penalty_method.fixture import generate
 from trial_penalty_method.taxonomy import normalize_race, normalize_sex
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("raw", [None, "", "   ", "Not Reported", "not reported"])
@@ -28,9 +34,81 @@ def test_race_is_passed_through_verbatim(raw: str) -> None:
     assert normalize_race(f"  {raw} ") == raw
 
 
-def test_race_value_colliding_with_a_bucket_name_is_refused() -> None:
-    with pytest.raises(ValueError):
-        normalize_race("demographic_unknown")
+@pytest.mark.parametrize(
+    "raw", ["unknown", "demographic_unknown", " unknown ", "\tdemographic_unknown"]
+)
+def test_race_value_equal_to_a_reserved_bucket_name_is_refused(raw: str) -> None:
+    with pytest.raises(ValueError, match="reserved"):
+        normalize_race(raw)
+
+
+# A published "Unknown" in any other letter case is a category of its own; only
+# the exact bucket names the code generates are reserved (METHOD.md section 4).
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Unknown", "Unknown"),
+        ("UNKNOWN", "UNKNOWN"),
+        ("uNKNOWN", "uNKNOWN"),
+        (" Unknown ", "Unknown"),
+        ("Demographic_Unknown", "Demographic_Unknown"),
+        ("DEMOGRAPHIC_UNKNOWN", "DEMOGRAPHIC_UNKNOWN"),
+    ],
+)
+def test_published_unknown_is_its_own_category(raw: str, expected: str) -> None:
+    assert normalize_race(raw) == expected
+
+
+def test_published_unknown_and_the_unknown_bucket_never_merge() -> None:
+    t = Tables()
+    for arm in ("plea", "trial"):
+        t.add_cases(260, method=arm, race="Synthetic Group A")
+        t.add_cases(260, method=arm, race="Unknown")  # published label
+        t.add_cases(5, method=arm, race=None)  # the unknown bucket
+        t.add_cases(4, method=arm, race="Not Reported")  # the unknown bucket
+    # An unmatched person whose published race is "UNKNOWN" no longer stops the run.
+    t.person_demographics.append(
+        {"doc_number": "SYN9999999", "source": "vendor", "race": "UNKNOWN", "sex": "M"}
+    )
+    rep = build_report(**t.as_kwargs())
+
+    sizes = cells(rep, dimension="race", group="Unknown")[0]["group_sizes"]
+    assert list(sizes) == [
+        "Synthetic Group A",
+        "Unknown",
+        "unknown",
+        "demographic_unknown",
+    ]
+    assert sizes["Unknown"] == {"plea": 260, "trial": 260}
+    assert sizes["unknown"] == {"plea": 9, "trial": 9}
+    assert {c["status"] for c in cells(rep, dimension="race", group="Unknown")} == {
+        "OK"
+    }
+    assert {c["status"] for c in cells(rep, dimension="race", group="unknown")} == {
+        "INCONCLUSIVE"
+    }
+    pairs = {
+        (c["group_a"], c["group_b"])
+        for c in rep["group_contrasts"]
+        if c["dimension"] == "race"
+    }
+    assert pairs == {("Synthetic Group A", "Unknown")}
+
+    schema = json.loads(
+        (ROOT / "schema" / "report.schema.json").read_text(encoding="utf-8")
+    )
+    Draft202012Validator(schema).validate(rep)
+
+
+def test_reserved_names_are_documented() -> None:
+    race = json.loads(
+        (ROOT / "schema" / "person_demographic.schema.json").read_text(encoding="utf-8")
+    )["items"]["properties"]["race"]["description"]
+    dictionary = (ROOT / "schema" / "DATA-DICTIONARY.md").read_text(encoding="utf-8")
+    (race_row,) = [ln for ln in dictionary.splitlines() if ln.startswith("| `race`")]
+    for text in (race, race_row):
+        assert "reserved" in text
+        assert "unknown" in text and "demographic_unknown" in text
 
 
 @pytest.mark.parametrize(
