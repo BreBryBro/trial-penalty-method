@@ -253,6 +253,26 @@ def test_person_doc_number_schema_accepts_exactly_what_the_join_can_key() -> Non
     assert v.is_valid([{**row, "doc_number": "000123"}])
 
 
+def test_person_doc_number_pattern_does_not_backtrack_on_long_padding() -> None:
+    # The blank/all-zero lookahead once had two adjacent `\s*` repetitions
+    # (`\s*0*\s*`), which retry quadratically on a long run of whitespace:
+    # 50,000 spaces took about 8 s. One-or-more zeros between them keeps the
+    # same language with linear matching. The 1 s budget is far above the
+    # fixed pattern's cost and far below the old one's.
+    import time
+
+    v = _validator("person_demographic")
+    row = {
+        "doc_number": " " * 50_000 + "7",
+        "source": "vendor",
+        "race": None,
+        "sex": None,
+    }
+    started = time.perf_counter()
+    assert v.is_valid([row])
+    assert time.perf_counter() - started < 1.0
+
+
 def test_input_schemas_reject_an_impossible_calendar_date() -> None:
     assert not _validator("charge_disposition").is_valid(
         [_charge_row(offense_date="2026-02-30")]
