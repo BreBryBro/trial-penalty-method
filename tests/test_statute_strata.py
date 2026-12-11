@@ -219,3 +219,192 @@ def test_arms_report_units_and_the_lines_collapsed_into_them() -> None:
     (cell,) = cells(rep, dimension="all", outcome="life_death_share")
     assert cell["arms"]["plea"]["n_units"] == 3
     assert cell["arms"]["plea"]["n_lines"] == 4
+
+
+# A known offense date on or after the first boundary contradicts the
+# sentence-date fallback (an offense cannot follow its own sentence), whether or
+# not every other charge has a date (METHOD.md section 7).
+@pytest.mark.parametrize(
+    "offense_dates",
+    [
+        [date(2025, 6, 1), date(2026, 2, 1)],  # every date known, versions differ
+        [None, date(2026, 3, 1)],  # one date missing, the known one is later
+        [None, date(2026, 1, 1)],  # a known date exactly on the boundary
+    ],
+)
+def test_a_known_offense_date_on_or_after_the_boundary_blocks_the_fallback(
+    offense_dates: list[date | None],
+) -> None:
+    assert resolve_statute_version(offense_dates, date(2025, 12, 1), B) == (
+        None,
+        "dates_conflict",
+    )
+
+
+def test_the_fallback_still_applies_when_no_known_date_contradicts_it() -> None:
+    assert resolve_statute_version([None, date(2025, 3, 1)], date(2025, 12, 1), B) == (
+        0,
+        "sentence_date",
+    )
+    assert resolve_statute_version([None, None], date(2025, 12, 1), B) == (
+        0,
+        "sentence_date",
+    )
+
+
+def test_the_fallback_conflict_uses_the_first_boundary_of_several() -> None:
+    two = parse_boundaries(["2026-01-01", "2027-07-01"])
+    assert resolve_statute_version(
+        [None, date(2026, 6, 1)], date(2025, 12, 1), two
+    ) == (None, "dates_conflict")
+    assert resolve_statute_version(
+        [None, date(2025, 6, 1)], date(2025, 12, 1), two
+    ) == (0, "sentence_date")
+
+
+def test_a_partly_dated_contradicting_case_is_excluded_and_counted() -> None:
+    charges = [
+        {
+            "county": C,
+            "case_number": "SYN-1",
+            "offense_date": None,
+            "disposition_method_class": "plea",
+        },
+        {
+            "county": C,
+            "case_number": "SYN-1",
+            "offense_date": "2026-02-01",
+            "disposition_method_class": "plea",
+        },
+    ]
+    line = {
+        "county": C,
+        "case_number": "SYN-1",
+        "doc_number": "SYN1",
+        "statute": "SYN-STATUTE-1",
+        "sentence_date": "2025-12-01",
+        "incarcerated_term_years": 4.0,
+        "is_life": False,
+        "is_death": False,
+        "is_lwop": False,
+    }
+    built = build_cases(charges, [line])
+    cov = built.coverage
+    assert cov["sentence_lines_dates_conflict"] == 1
+    assert cov["sentence_lines_version_from_sentence_date"] == 0
+    assert cov["sentence_lines_in_analysis"] == 0
+    assert built.units == ()
+
+
+# The offense-date summary is computed once per case, not once per line, and
+# the per-case path gives the same result as the per-line function.
+def test_offense_dates_are_summarized_once_per_case(monkeypatch) -> None:
+    import trial_penalty_method.cases as cases_mod
+
+    calls: list[int] = []
+    real = cases_mod.summarize_offense_dates
+
+    def counting(*args, **kwargs):
+        calls.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(cases_mod, "summarize_offense_dates", counting)
+    charges = [
+        {
+            "county": C,
+            "case_number": "SYN-1",
+            "offense_date": "2021-01-01",
+            "disposition_method_class": "plea",
+        }
+    ]
+    line = {
+        "county": C,
+        "case_number": "SYN-1",
+        "doc_number": "SYN1",
+        "statute": "SYN-STATUTE-1",
+        "sentence_date": "2022-01-01",
+        "incarcerated_term_years": 4.0,
+        "is_life": False,
+        "is_death": False,
+        "is_lwop": False,
+    }
+    built = build_cases(charges, [dict(line) for _ in range(50)])
+    assert built.coverage["sentence_lines_in_analysis"] == 50
+    assert len(calls) == 1
+
+
+def test_per_case_summary_matches_the_per_line_rule_on_random_cases() -> None:
+    import random
+
+    rng = random.Random(20261211)
+    pool = [
+        None,
+        "2025-03-01",
+        "2025-12-31",
+        "2026-01-01",
+        "2026-02-01",
+        "2027-08-01",
+    ]
+    for boundaries in (("2026-01-01",), ("2026-01-01", "2027-07-01")):
+        bounds = parse_boundaries(boundaries)
+        labels = version_labels(bounds)
+        charges, lines = [], []
+        expected_basis = {
+            "offense_dates": 0,
+            "sentence_date": 0,
+            "unknown": 0,
+            "dates_conflict": 0,
+        }
+        expected_units: set[tuple[str, str]] = set()
+        for n in range(400):
+            case = f"SYN-{n}"
+            dates = [rng.choice(pool) for _ in range(rng.randint(1, 4))]
+            for d in dates:
+                charges.append(
+                    {
+                        "county": C,
+                        "case_number": case,
+                        "offense_date": d,
+                        "disposition_method_class": "plea",
+                    }
+                )
+            parsed = [None if d is None else date.fromisoformat(d) for d in dates]
+            for _ in range(rng.randint(1, 3)):
+                sd = rng.choice(pool)
+                lines.append(
+                    {
+                        "county": C,
+                        "case_number": case,
+                        "doc_number": "SYN1",
+                        "statute": "SYN-STATUTE-1",
+                        "sentence_date": sd,
+                        "incarcerated_term_years": 4.0,
+                        "is_life": False,
+                        "is_death": False,
+                        "is_lwop": False,
+                    }
+                )
+                idx, basis = resolve_statute_version(
+                    parsed, None if sd is None else date.fromisoformat(sd), bounds
+                )
+                expected_basis[basis] += 1
+                if idx is not None:
+                    expected_units.add((case, labels[idx]))
+        built = build_cases(charges, lines, statute_version_boundaries=boundaries)
+        cov = built.coverage
+        assert (
+            cov["sentence_lines_version_from_offense_dates"]
+            == (expected_basis["offense_dates"])
+        )
+        assert (
+            cov["sentence_lines_version_from_sentence_date"]
+            == (expected_basis["sentence_date"])
+        )
+        assert (
+            cov["sentence_lines_statute_version_unknown"] == expected_basis["unknown"]
+        )
+        assert cov["sentence_lines_dates_conflict"] == expected_basis["dates_conflict"]
+        assert {(u.case_number, u.statute_version) for u in built.units} == (
+            expected_units
+        )
+        assert min(expected_basis.values()) > 0  # every basis is exercised

@@ -36,6 +36,12 @@ and the public documents in this repository are checked by a case-insensitive su
 warning text above, which has to name the readings it rules out. The quoted list below is the
 rule's definition and is also exempt.
 
+The rule is also enforced at run time on every assembled report. Before a report is returned or
+written, every string in it is checked, keys included and values taken from the input included
+(county, statute, race and sex labels). There the one exemption is the exact warning text in the
+`causal_use_warning` field. Any hit stops the run with an error that names each JSON path and its
+tokens, and no report is written; the code never relabels an input value to pass the check.
+
 <!-- forbidden-token-list:start -->
 
 The forbidden set has three parts:
@@ -123,13 +129,18 @@ is not adjusted for.
 Race and sex come from the two ODOC sources in section 3: the vendor extract, and the offender
 lookup for people the extract does not carry.
 
-**Race** is used exactly as published. The code does not recode, merge or infer a category. The
-only values rewritten are blank, missing and `Not Reported`, which go to the explicit `unknown`
-bucket.
+**Race** is used exactly as published. The code does not recode, merge or infer a category.
+Surrounding whitespace is trimmed from each value before grouping (spaces inside a value are kept),
+so a value published with and without that padding is one category. Apart from that, the only
+values rewritten are blank, missing and `Not Reported`, which go to the explicit `unknown` bucket. A
+published value such as `Unknown` or `UNKNOWN` is a race category of its own and is never
+merged into that bucket: only the exact names the code gives its own buckets, `unknown` and
+`demographic_unknown`, are reserved, and a race value equal to either of them stops the run with an
+error.
 
-**Sex** uses one pre-registered map: `M` and `Male` become `Male`; `F` and `Female` become
-`Female`; `U` and missing become `unknown`. Any other code stops the run with an error, so a new
-code is surfaced instead of guessed.
+**Sex** uses one pre-registered map, applied after surrounding whitespace is trimmed: `M` and
+`Male` become `Male`; `F` and `Female` become `Female`; `U` and missing become `unknown`. Any other
+code stops the run with an error, so a new code is surfaced instead of guessed.
 
 **Which source is used.** For a person in the vendor extract, the vendor value is used. The lookup
 value is used only for a person the extract does not carry. When a person appears in both and the
@@ -223,8 +234,11 @@ line's version is therefore settled from its case, in this order:
 3. Otherwise the version is unknown, and the line is excluded and counted.
 
 If the offense dates place the case after the first boundary while the line's sentence date is
-before it, the record contradicts itself; the line is excluded and counted separately. The report
-states how many lines took their version from offense dates and how many from the sentence date.
+before it, the record contradicts itself; the line is excluded and counted separately. The same
+holds when any known offense date of the case is on or after the first boundary while the line's
+sentence date is before it, even if other charges have no offense date or fall in another version:
+step 2 is not used for that line. The report states how many lines took their version from offense
+dates and how many from the sentence date.
 The lines that remain are then collapsed into case-statute units (section 3).
 
 **Coverage.** Each cell reports, for its county, how many sentence lines of plea or trial cases

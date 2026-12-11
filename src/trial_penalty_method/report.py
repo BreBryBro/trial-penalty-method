@@ -51,6 +51,7 @@ from .governance import (
     CAUSAL_USE_WARNING,
     ESTIMAND,
     MIN_SAMPLE_N_FLOOR,
+    find_forbidden_tokens,
 )
 from .stats import (
     cohens_d,
@@ -275,6 +276,72 @@ def _group_of(jc: JoinedCase, dimension: str) -> str:
     return jc.race if dimension == "race" else jc.sex
 
 
+class ForbiddenTokenError(ValueError):
+    """The assembled report breaks the language rule; it must not be emitted.
+
+    ``violations`` maps every offending JSON path to its tokens; the message
+    names every distinct token, the number of paths and the first of them.
+    """
+
+    MAX_PATHS_IN_MESSAGE = 20
+
+    def __init__(self, violations: Mapping[str, Sequence[str]]) -> None:
+        self.violations = {p: list(t) for p, t in violations.items()}
+        tokens = sorted({t for ts in self.violations.values() for t in ts})
+        shown = list(self.violations.items())[: self.MAX_PATHS_IN_MESSAGE]
+        where = "; ".join(f"{p}: {t}" for p, t in shown)
+        more = len(self.violations) - len(shown)
+        super().__init__(
+            f"the report contains forbidden tokens {tokens} at "
+            f"{len(self.violations)} JSON path(s), so no report is produced: "
+            f"{where}" + (f"; and {more} more" if more else "")
+        )
+
+
+_WARNING_PATH = "$.causal_use_warning"
+
+
+def _member_path(path: str, key: str) -> str:
+    return f"{path}.{key}" if key.isidentifier() else f"{path}[{json.dumps(key)}]"
+
+
+def check_report_language(report: Mapping[str, Any]) -> None:
+    """Apply the language rule to every string in an assembled report.
+
+    Keys and values are checked, input-derived ones included (county, statute,
+    race and sex labels). The only exemption is the exact CAUSAL_USE_WARNING
+    text in the ``causal_use_warning`` field. Any hit raises
+    ForbiddenTokenError naming each JSON path and its tokens; nothing is
+    relabelled (METHOD.md section 2).
+    """
+    found: dict[str, list[str]] = {}
+    seen: dict[str, list[str]] = {}
+
+    def check(text: str, where: str) -> None:
+        if text not in seen:
+            seen[text] = find_forbidden_tokens(text, exempt=())
+        if seen[text]:
+            found[where] = seen[text]
+
+    def walk(node: Any, path: str) -> None:
+        if isinstance(node, Mapping):
+            for key, value in node.items():
+                child = _member_path(path, str(key))
+                check(str(key), f"{child} (key)")
+                walk(value, child)
+        elif isinstance(node, (list, tuple)):
+            for i, value in enumerate(node):
+                walk(value, f"{path}[{i}]")
+        elif isinstance(node, str):
+            if path == _WARNING_PATH and node == CAUSAL_USE_WARNING:
+                return
+            check(node, path)
+
+    walk(report, "$")
+    if found:
+        raise ForbiddenTokenError(found)
+
+
 def build_report_from_units(
     units: Sequence[UnitRecord],
     joined: Sequence[JoinedCase],
@@ -382,7 +449,7 @@ def build_report_from_units(
 
     cov_out = dict(coverage or {})
     cov_out["case_statute_units_of_fanout_cases_excluded"] = n_units_unjoined
-    return {
+    report = {
         "method_version": __version__,
         "estimand": ESTIMAND,
         "causal_use_warning": CAUSAL_USE_WARNING,
@@ -396,6 +463,8 @@ def build_report_from_units(
         "cells": cells,
         "group_contrasts": contrasts,
     }
+    check_report_language(report)
+    return report
 
 
 def build_report(

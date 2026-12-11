@@ -19,6 +19,10 @@ _WS_RE = re.compile(r"\s+")
 
 UNKNOWN = "unknown"
 DEMOGRAPHIC_UNKNOWN = "demographic_unknown"
+# The group names the code itself generates for missing data. A published value
+# is compared to them exactly (case included), so "Unknown" stays a published
+# category and can never merge with the ``unknown`` bucket.
+RESERVED_GROUP_NAMES = frozenset({UNKNOWN, DEMOGRAPHIC_UNKNOWN})
 
 VALID_METHOD_CLASSES = frozenset(
     {"plea", "trial", "prosecutor_initiated", "judicial", "other"}
@@ -99,16 +103,21 @@ def normalize_race(raw: str | None) -> str:
     """Return the published race value verbatim, or ``unknown``.
 
     Whitespace at the ends is trimmed; case and wording are kept exactly as
-    published. ``None``, blank and ``Not Reported`` -> ``unknown``.
+    published. ``None``, blank and ``Not Reported`` -> ``unknown``. A value
+    equal to a reserved bucket name (exactly, after trimming) raises
+    ``ValueError``; any other spelling, such as ``Unknown``, is published.
     """
     if raw is None:
         return UNKNOWN
     text = str(raw).strip()
     if text.lower() in _RACE_UNKNOWN_TOKENS:
         return UNKNOWN
-    if text.lower() in {UNKNOWN, DEMOGRAPHIC_UNKNOWN}:
-        # A source value that collides with a bucket name would be ambiguous.
-        raise ValueError(f"race value collides with a reserved bucket name: {text!r}")
+    if text in RESERVED_GROUP_NAMES:
+        # A source value equal to a bucket name would be indistinguishable from it.
+        raise ValueError(
+            f"race value {text!r} equals a reserved bucket name; "
+            f"{sorted(RESERVED_GROUP_NAMES)} are reserved for the missing-data buckets"
+        )
     return text
 
 

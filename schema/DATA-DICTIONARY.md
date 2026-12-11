@@ -56,7 +56,7 @@ otherwise its finite term is the longest line term strictly between 0 and 200 ye
 | ------------ | -------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `doc_number` | string         | non-empty                             | DOC number; leading zeros are stripped before joining                                                |
 | `source`     | string         | `vendor`, `scrape`                    | `vendor` = ODOC's public vendor extract; `scrape` = the ODOC public offender lookup page             |
-| `race`       | string or null | the published categories, verbatim    | null, empty and `Not Reported` -> `unknown`; every other value is kept exactly as published          |
+| `race`       | string or null | the published categories, verbatim    | Surrounding whitespace is trimmed first; null, empty and `Not Reported` -> `unknown`; every other value is kept exactly as published. The exact values `unknown` and `demographic_unknown` are reserved for the missing-data buckets and are rejected; `Unknown`, `UNKNOWN` and other spellings are published categories |
 | `sex`        | string or null | `M`, `F`, `U`, `Male`, `Female`, null | `M`/`Male` -> `Male`; `F`/`Female` -> `Female`; `U`/null -> `unknown`; any other value is an error   |
 
 At most one row per DOC number per source. A person in both sources gets the vendor value; a
