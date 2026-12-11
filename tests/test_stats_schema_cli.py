@@ -243,7 +243,7 @@ def test_person_doc_number_schema_accepts_exactly_what_the_join_can_key() -> Non
     from trial_penalty_method.taxonomy import unpad_doc_number
 
     v = _validator("person_demographic")
-    for n in range(0, 5):
+    for n in range(5):
         for chars in product(("0", "7", "S", " ", "\t", "\n"), repeat=n):
             doc = "".join(chars)
             row = {"doc_number": doc, "source": "vendor", "race": None, "sex": None}
