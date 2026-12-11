@@ -28,3 +28,9 @@ def test_distribution_ships_license_texts_and_notice() -> None:
     assert {"LICENSE", "LICENSE-docs", "NOTICE"} <= set(project["license-files"])
     for name in ("LICENSE", "LICENSE-docs", "NOTICE"):
         assert (ROOT / name).is_file(), name
+
+
+def test_notice_names_the_copyright_holder_and_canonical_source() -> None:
+    notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
+    assert "Copyright 2026 ParaProServices, LLC" in notice
+    assert "https://github.com/ParaProServices/trial-penalty-method" in notice

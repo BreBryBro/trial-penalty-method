@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/BreBryBro/trial-penalty-method/schema/charge_disposition.schema.json",
+  "$id": "https://github.com/ParaProServices/trial-penalty-method/schema/charge_disposition.schema.json",
   "title": "charge_disposition",
   "description": "One row per charge, from the court record (OSCN). Supplies how each charge was resolved and its offense date. A row needs disposition_method_class, or the raw disposition_method string from which the class is derived by the pre-registered map (METHOD.md section 3).",
   "type": "array",

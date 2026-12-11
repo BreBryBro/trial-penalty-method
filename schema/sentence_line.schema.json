@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/BreBryBro/trial-penalty-method/schema/sentence_line.schema.json",
+  "$id": "https://github.com/ParaProServices/trial-penalty-method/schema/sentence_line.schema.json",
   "title": "sentence_line",
   "description": "One row per sentence line (one sentence on one count) as recorded in ODOC's public vendor extract. The lines of one case on one statute and statute version collapse into one case-statute unit, the unit of analysis (METHOD.md section 3).",
   "type": "array",

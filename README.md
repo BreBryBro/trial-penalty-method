@@ -2,7 +2,7 @@
 
 An open, reproducible method for measuring the **trial penalty** in Oklahoma from public records.
 
-Repository: <https://github.com/BreBryBro/trial-penalty-method>
+Repository: <https://github.com/ParaProServices/trial-penalty-method>
 
 ## What the trial penalty is, and how this repository measures it
 
@@ -68,7 +68,7 @@ The method is built for three kinds of public record. This repository contains n
 Python 3.11 or newer.
 
 ```bash
-git clone https://github.com/BreBryBro/trial-penalty-method
+git clone https://github.com/ParaProServices/trial-penalty-method
 cd trial-penalty-method
 python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
@@ -103,7 +103,8 @@ Both licenses require attribution. If you redistribute the code, keep [LICENSE](
 [NOTICE](NOTICE) with it (Apache-2.0 Section 4). If you reuse or adapt the method write-up or schema
 documentation, credit it as follows and say whether you changed it (CC BY 4.0 Section 3):
 
-> Trial-penalty method, by David O'Rourke, https://github.com/BreBryBro/trial-penalty-method,
+> Trial-penalty method, by David O'Rourke, (c) 2026 ParaProServices, LLC,
+> https://github.com/ParaProServices/trial-penalty-method,
 > licensed under CC BY 4.0.
 
 ## Citing
