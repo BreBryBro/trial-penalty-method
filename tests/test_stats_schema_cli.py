@@ -218,3 +218,20 @@ def test_cli_round_trip(tmp_path: Path) -> None:
     )
     rep = json.loads(out.read_text(encoding="utf-8"))
     assert rep == json.loads(json.dumps(build_report(**generate())))
+
+
+def test_cli_reads_the_three_table_names_with_an_empty_default_prefix(
+    tmp_path: Path,
+) -> None:
+    names = ("charge_dispositions", "sentence_lines", "person_demographics")
+    for name, rows in generate().items():
+        assert name in names
+        (tmp_path / f"{name}.json").write_text(json.dumps(rows), encoding="utf-8")
+    out = tmp_path / "report.json"
+    assert main(["run", "--input-dir", str(tmp_path), "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8")) == json.loads(
+        json.dumps(build_report(**generate()))
+    )
+    (tmp_path / "sentence_lines.json").unlink()
+    with pytest.raises(FileNotFoundError, match="sentence_lines.json"):
+        main(["run", "--input-dir", str(tmp_path), "--out", str(out)])

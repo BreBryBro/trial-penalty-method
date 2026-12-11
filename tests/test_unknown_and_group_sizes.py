@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 from helpers import Tables, cells
 from trial_penalty_method import build_report
+from trial_penalty_method.demographics import resolve_people
 from trial_penalty_method.fixture import generate
 from trial_penalty_method.taxonomy import normalize_race, normalize_sex
 
@@ -89,6 +90,29 @@ def test_unknown_buckets_listed_even_when_empty() -> None:
     for c in cells(rep, dimension="race") + cells(rep, dimension="sex"):
         assert c["group_sizes"]["unknown"] == {"plea": 0, "trial": 0}
         assert c["group_sizes"]["demographic_unknown"] == {"plea": 0, "trial": 0}
+    # An empty bucket is listed in group_sizes but has no cell of its own.
+    assert {c["group"] for c in cells(rep, dimension="race")} == {"Synthetic Group A"}
+    assert {c["group"] for c in cells(rep, dimension="sex")} == {"Male"}
+
+
+def test_source_disagreements_compare_normalized_values() -> None:
+    def person(source: str, race: str, sex: str) -> dict:
+        return {"doc_number": "SYN1", "source": source, "race": race, "sex": sex}
+
+    same = resolve_people(
+        [
+            person("vendor", "Synthetic Group A", "M"),
+            person("scrape", "Synthetic Group A", "Male"),
+        ]
+    )
+    assert same.disagreements == {"race": 0, "sex": 0}
+    differ = resolve_people(
+        [
+            person("vendor", "Synthetic Group A", "M"),
+            person("scrape", "Synthetic Group B", "Female"),
+        ]
+    )
+    assert differ.disagreements == {"race": 1, "sex": 1}
 
 
 def test_every_cell_carries_group_sizes_consistent_with_its_arms() -> None:
