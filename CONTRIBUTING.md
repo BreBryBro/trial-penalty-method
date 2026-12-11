@@ -39,6 +39,22 @@ pip install -e ".[test]"
 python -m pytest
 ```
 
+## Contributor License Agreement
+
+Before we can merge your first pull request, you need to sign the
+[Contributor License Agreement](CLA.md). It is adapted from the Apache Software Foundation's
+individual CLA. You keep the copyright in your work and grant ParaProServices, LLC a license to use
+and distribute it.
+
+To sign, post this exact comment on your pull request:
+
+```text
+I have read the CLA Document and I hereby sign the CLA
+```
+
+A bot checks every pull request and records your signature. You sign once, and it covers all your
+later pull requests to this repository. To re-run the check, comment `recheck`.
+
 ## Licensing of contributions
 
 Code contributions are accepted under the Apache License 2.0. Contributions to the method write-up
