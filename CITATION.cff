@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this method, please cite it as below."
+type: software
+title: "Trial-penalty method: a descriptive plea-vs-trial sentencing comparison on public Oklahoma records"
+version: 0.1.0
+repository-code: "https://github.com/ParaProServices/trial-penalty-method"
+url: "https://github.com/ParaProServices/trial-penalty-method"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
+abstract: >-
+  An open, reproducible method, records schema and analysis code for a descriptive
+  comparison of recorded sentences between cases resolved at trial and cases resolved
+  by plea, within county, statute and statute-version strata, including by published race
+  and sex categories. Version 0.1 contains no findings and no data rows.
+keywords:
+  - trial penalty
+  - plea bargaining
+  - sentencing
+  - Oklahoma
+  - open methods
+authors:
+  - given-names: "David"
+    family-names: "O'Rourke"

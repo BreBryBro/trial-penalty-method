@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ParaProServices/trial-penalty-method/schema/person_demographic.schema.json",
+  "title": "person_demographic",
+  "description": "One row per person per source. Race and sex exactly as the source publishes them.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "doc_number",
+      "source",
+      "race",
+      "sex"
+    ],
+    "properties": {
+      "doc_number": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Oklahoma DOC number of the person sentenced. Leading zeros are stripped before joining (the vendor extract pads with zeros; the offender lookup pages do not)."
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "vendor",
+          "scrape"
+        ],
+        "description": "vendor = ODOC's public vendor extract; scrape = the ODOC public offender lookup page. The vendor value is used when a person is in both."
+      },
+      "race": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Race as published, verbatim. null, empty and 'Not Reported' become the unknown bucket. No other value is changed."
+      },
+      "sex": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "M",
+          "F",
+          "U",
+          "Male",
+          "Female",
+          null
+        ],
+        "description": "Vendor codes M/F/U or lookup values Male/Female/null. M/Male -> Male, F/Female -> Female, U/null -> unknown."
+      }
+    }
+  }
+}

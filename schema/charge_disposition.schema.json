@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ParaProServices/trial-penalty-method/schema/charge_disposition.schema.json",
+  "title": "charge_disposition",
+  "description": "One row per charge, from the court record (OSCN). Supplies how each charge was resolved and its offense date. A row needs disposition_method_class, or the raw disposition_method string from which the class is derived by the pre-registered map (METHOD.md section 3).",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "county",
+      "case_number"
+    ],
+    "anyOf": [
+      {
+        "required": [
+          "disposition_method_class"
+        ]
+      },
+      {
+        "required": [
+          "disposition_method"
+        ]
+      }
+    ],
+    "properties": {
+      "county": {
+        "type": "string",
+        "minLength": 1,
+        "description": "County name. Upper-cased and whitespace-collapsed before use; must match across tables."
+      },
+      "case_number": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Court case number. Together with county it identifies a case."
+      },
+      "offense_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+        "description": "Offense date of the charge (YYYY-MM-DD), or null. Used only to settle the statute version of the case's sentence lines (METHOD.md section 7). Working assumption (operator), unverified: the 2026 classes apply by offense date. The statute's effective date is 2026-01-01 (Laws 2024, c. 366). The statute does not say how it reaches offenses committed earlier."
+      },
+      "disposition_method_class": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "plea",
+          "trial",
+          "prosecutor_initiated",
+          "judicial",
+          "other",
+          null
+        ],
+        "description": "Actor/mode class of the charge's resolution. null = no method recorded (the charge is not read for the case's method)."
+      },
+      "disposition_method": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Raw OSCN disposition_method string. Used only when disposition_method_class is absent; unrecognized non-empty strings map to other."
+      }
+    }
+  }
+}
