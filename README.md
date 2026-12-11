@@ -81,8 +81,19 @@ python -m trial_penalty_method fixture --out-dir fixture-out
 python -m trial_penalty_method run --input-dir fixture-out --prefix synthetic_ --out report.json
 ```
 
-To run it on real records, export the three input tables as JSON arrays that match the files in
-`schema/` and point `run` at them.
+To run it on real records, export the three input tables as JSON arrays that match the schema files
+in `schema/`, put them in one directory, and point `run` at it with `--input-dir`. `run` reads
+exactly these file names:
+
+| File                       | Rows matching                           |
+| -------------------------- | --------------------------------------- |
+| `charge_dispositions.json` | `schema/charge_disposition.schema.json` |
+| `sentence_lines.json`      | `schema/sentence_line.schema.json`      |
+| `person_demographics.json` | `schema/person_demographic.schema.json` |
+
+`--prefix` is put in front of each name and is empty by default. The fixture names its files with
+the prefix `synthetic_` (`synthetic_charge_dispositions.json` and so on), which is why the example
+above passes `--prefix synthetic_`.
 
 ## Roadmap
 

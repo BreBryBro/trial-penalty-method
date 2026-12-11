@@ -1,9 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """Command line: ``python -m trial_penalty_method {fixture,run}``.
 
-fixture  write the three synthetic input tables to a directory
-run      read the three input tables (JSON arrays named as in schema/) and write
-         the report JSON
+fixture  write the three synthetic input tables to a directory, named
+         synthetic_charge_dispositions.json, synthetic_sentence_lines.json and
+         synthetic_person_demographics.json
+run      read the three input tables from --input-dir and write the report JSON.
+         The files must be named <prefix>charge_dispositions.json,
+         <prefix>sentence_lines.json and <prefix>person_demographics.json, each a
+         JSON array of rows matching schema/charge_disposition.schema.json,
+         schema/sentence_line.schema.json and schema/person_demographic.schema.json.
+         --prefix is empty by default; use --prefix synthetic_ for the fixture.
 """
 
 from __future__ import annotations

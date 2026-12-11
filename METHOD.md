@@ -133,8 +133,9 @@ code is surfaced instead of guessed.
 
 **Which source is used.** For a person in the vendor extract, the vendor value is used. The lookup
 value is used only for a person the extract does not carry. When a person appears in both and the
-values differ, the difference is counted for each dimension and reported. It is never settled case
-by case, and a vendor `U` is never filled in from the lookup.
+values differ after normalization (so a vendor `M` and a lookup `Male` do not differ), the
+difference is counted for each dimension and reported. It is never settled case by case, and a
+vendor `U` is never filled in from the lookup.
 
 ## 5. Join coverage and fan-out
 
@@ -174,6 +175,10 @@ stratum the method compares the plea and trial arms:
 - for all units in the stratum (dimension `all`);
 - for each race group, `unknown` and `demographic_unknown` (dimension `race`);
 - for each sex group, `unknown` and `demographic_unknown` (dimension `sex`).
+
+`unknown` and `demographic_unknown` get cells only in a stratum where they have at least one unit in
+either arm. Where they have none, they appear in that stratum's group sizes with zero counts
+(section 10) and have no cell.
 
 There is no statewide figure and no figure that pools strata. A demographic gap computed without
 strata would mix together differences in charge, criminal history, county and how cases were

@@ -60,7 +60,8 @@ otherwise its finite term is the longest line term strictly between 0 and 200 ye
 | `sex`        | string or null | `M`, `F`, `U`, `Male`, `Female`, null | `M`/`Male` -> `Male`; `F`/`Female` -> `Female`; `U`/null -> `unknown`; any other value is an error   |
 
 At most one row per DOC number per source. A person in both sources gets the vendor value; a
-difference between the two is counted, not settled.
+difference between the two values after normalization (a vendor `M` and a lookup `Male` do not
+differ) is counted, not settled.
 
 ## Output: `report`
 
@@ -112,6 +113,10 @@ Top level:
 | `floor_applies_to`                         | `n_finite_term` or `n_units`                                                                                             |
 | `status`                                   | `OK`, or `INCONCLUSIVE` when either arm is below the floor                                                               |
 | `estimate`                                 | null when `INCONCLUSIVE`; otherwise the statistics below                                                                 |
+
+A group has cells only in a stratum where it has at least one unit in either arm. An `unknown` or
+`demographic_unknown` bucket with no unit in a stratum appears in that stratum's `group_sizes` with
+zero counts and has no cell.
 
 `estimate` for `finite_sentence_years`: per arm `mean_years`, `sd_years`, `median_years`,
 `p25_years`, `p75_years`; `trial_minus_plea_mean_years`; `trial_minus_plea_ci95` (Welch-Satterthwaite,
