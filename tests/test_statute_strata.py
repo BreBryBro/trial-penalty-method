@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Statute strata and statute versions (METHOD.md section 7)."""
 
 from __future__ import annotations

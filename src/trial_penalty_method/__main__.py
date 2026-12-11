@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Command line: ``python -m trial_penalty_method {fixture,run}``.
 
 fixture  write the three synthetic input tables to a directory

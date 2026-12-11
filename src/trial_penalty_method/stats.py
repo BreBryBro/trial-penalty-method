@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Statistical primitives (the report family's contract; see METHOD.md section 6).
 
 - Proportions: Wilson score 95% interval per arm; pooled two-sided

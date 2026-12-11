@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """MIN_SAMPLE_N_FLOOR = 250 per arm per cell; below it a cell is INCONCLUSIVE with no estimate.
 
 The helper gives every case one sentence line on one statute, so each case is one case-statute unit.

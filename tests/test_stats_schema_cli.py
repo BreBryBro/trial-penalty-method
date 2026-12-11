@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Statistics against independent implementations, schema validation, fixture and CLI."""
 
 from __future__ import annotations

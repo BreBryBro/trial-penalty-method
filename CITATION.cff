@@ -3,8 +3,8 @@ message: "If you use this method, please cite it as below."
 type: software
 title: "Trial-penalty method: a descriptive plea-vs-trial sentencing comparison on public Oklahoma records"
 version: 0.1.0
-repository-code: "https://github.com/BreBryBro/trial-penalty-method"
-url: "https://github.com/BreBryBro/trial-penalty-method"
+repository-code: "https://github.com/ParaProServices/trial-penalty-method"
+url: "https://github.com/ParaProServices/trial-penalty-method"
 license:
   - Apache-2.0
   - CC-BY-4.0

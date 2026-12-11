@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Non-attribution and no-ranking, the forbidden-token check, and a self-contained public text."""
 
 from __future__ import annotations
