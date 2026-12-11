@@ -22,11 +22,13 @@
       "county": {
         "type": "string",
         "minLength": 1,
+        "pattern": "\\S",
         "description": "County name. Upper-cased and whitespace-collapsed before use; must match across tables."
       },
       "case_number": {
         "type": "string",
         "minLength": 1,
+        "pattern": "\\S",
         "description": "Court case number. Together with county it identifies a case."
       },
       "doc_number": {

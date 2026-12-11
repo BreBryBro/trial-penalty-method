@@ -17,7 +17,8 @@
       "doc_number": {
         "type": "string",
         "minLength": 1,
-        "description": "Oklahoma DOC number of the person sentenced. Leading zeros are stripped before joining (the vendor extract pads with zeros; the offender lookup pages do not)."
+        "pattern": "^(?!\\s*0*\\s*$)",
+        "description": "Oklahoma DOC number of the person sentenced. Leading zeros are stripped before joining (the vendor extract pads with zeros; the offender lookup pages do not). A value that is blank, or only zeros once surrounding whitespace is trimmed, leaves no DOC number to join on and is rejected."
       },
       "source": {
         "type": "string",

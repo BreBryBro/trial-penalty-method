@@ -111,7 +111,12 @@ def test_floor_counts_units_not_lines() -> None:
     ]
     t.sentence_lines.extend(dict(ln) for ln in trial_lines for _ in range(2))
     rep = build_report(**t.as_kwargs())
-    for c in cells(rep, dimension="all"):
+    all_cells = cells(rep, dimension="all")
+    assert sorted(c["outcome"] for c in all_cells) == [
+        "finite_sentence_years",
+        "life_death_share",
+    ]
+    for c in all_cells:
         assert c["arms"]["trial"]["n_units"] == 249
         assert c["arms"]["trial"]["n_lines"] == 747
         assert c["status"] == "INCONCLUSIVE" and c["estimate"] is None
