@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Open, reproducible method for a descriptive plea-vs-trial sentencing comparison.
 
 v0.1 ships code, schema and a synthetic fixture only. It contains no findings and

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Case method, case-statute units, the method map, and the demographic join with coverage and fan-out."""
 
 from __future__ import annotations

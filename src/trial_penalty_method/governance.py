@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Governance constants that travel with every artifact this package emits.
 
 - ESTIMAND and CAUSAL_USE_WARNING: the method is descriptive (METHOD.md section 1).

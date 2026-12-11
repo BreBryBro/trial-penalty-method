@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Group-vs-group contrasts: the difference between two groups' trial-minus-plea gaps."""
 
 from __future__ import annotations

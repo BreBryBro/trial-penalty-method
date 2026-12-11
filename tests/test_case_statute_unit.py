@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The unit of analysis: one observation per case per statute (METHOD.md section 3)."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Resolve each person's published race and sex, then join cases to people.
 
 Rules (METHOD.md sections 4 and 5):

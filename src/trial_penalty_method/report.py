@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The estimator: within-stratum plea-vs-trial outcome comparison, by demographic group.
 
 Unit and structure (METHOD.md sections 6 to 8):

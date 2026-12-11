@@ -97,6 +97,15 @@ To run it on real records, export the three input tables as JSON arrays that mat
 - Method write-up and schema documentation (`*.md`, `schema/`): Creative Commons Attribution 4.0
   International, in [LICENSE-docs](LICENSE-docs).
 
+### Attribution
+
+Both licenses require attribution. If you redistribute the code, keep [LICENSE](LICENSE) and
+[NOTICE](NOTICE) with it (Apache-2.0 Section 4). If you reuse or adapt the method write-up or schema
+documentation, credit it as follows and say whether you changed it (CC BY 4.0 Section 3):
+
+> Trial-penalty method, by David O'Rourke, https://github.com/BreBryBro/trial-penalty-method,
+> licensed under CC BY 4.0.
+
 ## Citing
 
 See [CITATION.cff](CITATION.cff).
