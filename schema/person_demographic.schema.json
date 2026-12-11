@@ -32,7 +32,7 @@
           "string",
           "null"
         ],
-        "description": "Race as published, verbatim. null, empty and 'Not Reported' become the unknown bucket. No other value is changed. The exact values 'unknown' and 'demographic_unknown' are reserved for the code's missing-data buckets and are rejected; any other spelling, such as 'Unknown' or 'UNKNOWN', is a published category of its own."
+        "description": "Race as published, verbatim, except that surrounding whitespace is trimmed before grouping (spaces inside a value are kept). null, empty and 'Not Reported' become the unknown bucket. No other value is changed. The exact values 'unknown' and 'demographic_unknown' are reserved for the code's missing-data buckets and are rejected; any other spelling, such as 'Unknown' or 'UNKNOWN', is a published category of its own."
       },
       "sex": {
         "type": [
@@ -47,7 +47,7 @@
           "Female",
           null
         ],
-        "description": "Vendor codes M/F/U or lookup values Male/Female/null. M/Male -> Male, F/Female -> Female, U/null -> unknown."
+        "description": "Vendor codes M/F/U or lookup values Male/Female/null. M/Male -> Male, F/Female -> Female, U/null -> unknown. Surrounding whitespace is trimmed before the map is applied."
       }
     }
   }

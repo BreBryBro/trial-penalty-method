@@ -133,6 +133,41 @@ def test_unmapped_sex_code_is_refused_not_guessed(raw: str) -> None:
         normalize_sex(raw)
 
 
+# Surrounding whitespace is trimmed from race and sex values before grouping;
+# nothing else about a race label changes (METHOD.md section 4).
+def test_race_and_sex_are_trimmed_before_grouping() -> None:
+    assert normalize_race("\t Synthetic  Group A \n") == "Synthetic  Group A"
+    assert normalize_sex(" M ") == "Male"
+    assert normalize_sex("\tFemale ") == "Female"
+    t = Tables()
+    for arm in ("plea", "trial"):
+        t.add_cases(2, method=arm, race="Synthetic Group A", sex="M")
+        t.add_cases(2, method=arm, race="  Synthetic Group A ", sex=" M")
+    rep = build_report(**t.as_kwargs())
+    race_cell = cells(rep, dimension="race", group="Synthetic Group A")[0]
+    assert race_cell["arms"]["plea"]["n_units"] == 4
+    assert list(race_cell["group_sizes"]) == [
+        "Synthetic Group A",
+        "unknown",
+        "demographic_unknown",
+    ]
+    sex_cell = cells(rep, dimension="sex", group="Male")[0]
+    assert sex_cell["arms"]["trial"]["n_units"] == 4
+
+
+def test_trimming_is_documented() -> None:
+    props = json.loads(
+        (ROOT / "schema" / "person_demographic.schema.json").read_text(encoding="utf-8")
+    )["items"]["properties"]
+    method = (ROOT / "METHOD.md").read_text(encoding="utf-8")
+    section4 = method[method.index("## 4.") : method.index("## 5.")]
+    for text in (props["race"]["description"], props["sex"]["description"]):
+        assert "surrounding whitespace" in text.lower()
+    for dimension in ("**Race**", "**Sex**"):
+        para = section4[section4.index(dimension) :].split("\n\n", 1)[0]
+        assert "surrounding whitespace" in para.lower(), dimension
+
+
 def test_unknown_and_demographic_unknown_are_their_own_groups() -> None:
     t = Tables()
     t.add_cases(260, method="plea", race="Synthetic Group A")
