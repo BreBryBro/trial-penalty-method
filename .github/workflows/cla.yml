@@ -4,6 +4,11 @@ name: CLA
 # repository by commenting the sign phrase on their pull request. Signatures are
 # stored in signatures/cla.json on the unprotected `cla-signatures` branch.
 #
+# custom-pr-sign-comment makes the action compare the whole comment (trimmed and
+# lower-cased) with the phrase, so only a comment that is the phrase signs. Without
+# it the action signs any comment that contains the phrase, including one that
+# quotes it in a question.
+#
 # Repository Actions policy "Allow pull_request_target for the CLA check only"
 # permits pull_request_target and issue_comment for this file; GitHub blocks
 # pull_request_target in public repositories by default since 2026-12-02.
@@ -22,7 +27,6 @@ permissions:
   actions: write
   contents: write
   pull-requests: write
-  statuses: write
 
 concurrency:
   group: cla-${{ github.event.pull_request.number || github.event.issue.number }}
@@ -50,3 +54,4 @@ jobs:
           branch: cla-signatures
           allowlist: BreBryBro,dependabot[bot],github-actions[bot]
           lock-pullrequest-aftermerge: false
+          custom-pr-sign-comment: I have read the CLA Document and I hereby sign the CLA
