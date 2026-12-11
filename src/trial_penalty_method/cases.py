@@ -159,6 +159,48 @@ def _interval(d: date, boundaries: Sequence[date]) -> int:
     return sum(1 for b in boundaries if b <= d)
 
 
+@dataclass(frozen=True, slots=True)
+class OffenseDateSummary:
+    """What one case's offense dates say about its statute version.
+
+    Computed once per case and reused for every sentence line of the case.
+    """
+
+    version: int | None  # the version every charge's date falls in, else None
+    # Some known offense date is on or after the first boundary.
+    known_on_or_after_first_boundary: bool
+
+
+def summarize_offense_dates(
+    offense_dates: Sequence[date | None], boundaries: Sequence[date]
+) -> OffenseDateSummary:
+    by_offense: int | None = None
+    if offense_dates and all(d is not None for d in offense_dates):
+        found = {_interval(d, boundaries) for d in offense_dates if d is not None}
+        if len(found) == 1:
+            by_offense = found.pop()
+    late = any(d is not None and d >= boundaries[0] for d in offense_dates)
+    return OffenseDateSummary(version=by_offense, known_on_or_after_first_boundary=late)
+
+
+def _version_from_summary(
+    summary: OffenseDateSummary,
+    sentence_date: date | None,
+    boundaries: Sequence[date],
+) -> tuple[int | None, str]:
+    by_offense = summary.version
+    sentence_bound = sentence_date is not None and sentence_date < boundaries[0]
+    if by_offense is not None:
+        if sentence_bound and by_offense != 0:
+            return None, "dates_conflict"
+        return by_offense, "offense_dates"
+    if sentence_bound:
+        if summary.known_on_or_after_first_boundary:
+            return None, "dates_conflict"
+        return 0, "sentence_date"
+    return None, "unknown"
+
+
 def resolve_statute_version(
     offense_dates: Sequence[date | None],
     sentence_date: date | None,
@@ -175,21 +217,13 @@ def resolve_statute_version(
 
     A case whose offense dates place it after the first boundary while the
     line's sentence date is before it contradicts itself; the version is then
-    unknown (basis ``dates_conflict``).
+    unknown (basis ``dates_conflict``). The same holds before step 2 when any
+    known offense date of the case is on or after the first boundary, even if
+    other charges have no offense date or fall in another version.
     """
-    by_offense: int | None = None
-    if offense_dates and all(d is not None for d in offense_dates):
-        found = {_interval(d, boundaries) for d in offense_dates if d is not None}
-        if len(found) == 1:
-            by_offense = found.pop()
-    sentence_bound = sentence_date is not None and sentence_date < boundaries[0]
-    if by_offense is not None:
-        if sentence_bound and by_offense != 0:
-            return None, "dates_conflict"
-        return by_offense, "offense_dates"
-    if sentence_bound:
-        return 0, "sentence_date"
-    return None, "unknown"
+    return _version_from_summary(
+        summarize_offense_dates(offense_dates, boundaries), sentence_date, boundaries
+    )
 
 
 def build_cases(
@@ -249,6 +283,7 @@ def build_cases(
     )
     unit_terms: dict[UnitKey, list[float | None]] = defaultdict(list)
     unit_flags: dict[UnitKey, list[bool]] = defaultdict(list)
+    summaries: dict[CaseKey, OffenseDateSummary] = {}
     n_lines_in_analysis = 0
     for line in sentence_lines:
         n_lines += 1
@@ -266,9 +301,12 @@ def build_cases(
         if statute is None:
             n_no_statute += 1
             continue
-        idx, basis = resolve_statute_version(
-            offense_dates.get(key, []), sentence_date, boundaries
-        )
+        summary = summaries.get(key)
+        if summary is None:
+            summary = summaries[key] = summarize_offense_dates(
+                offense_dates.get(key, []), boundaries
+            )
+        idx, basis = _version_from_summary(summary, sentence_date, boundaries)
         basis_counts[basis] += 1
         if idx is None:
             continue

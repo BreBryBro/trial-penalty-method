@@ -218,8 +218,11 @@ line's version is therefore settled from its case, in this order:
 3. Otherwise the version is unknown, and the line is excluded and counted.
 
 If the offense dates place the case after the first boundary while the line's sentence date is
-before it, the record contradicts itself; the line is excluded and counted separately. The report
-states how many lines took their version from offense dates and how many from the sentence date.
+before it, the record contradicts itself; the line is excluded and counted separately. The same
+holds when any known offense date of the case is on or after the first boundary while the line's
+sentence date is before it, even if other charges have no offense date or fall in another version:
+step 2 is not used for that line. The report states how many lines took their version from offense
+dates and how many from the sentence date.
 The lines that remain are then collapsed into case-statute units (section 3).
 
 **Coverage.** Each cell reports, for its county, how many sentence lines of plea or trial cases
