@@ -73,9 +73,13 @@ def z_test_valid(
 
 
 def fisher_exact_2x2(a: int, b: int, c: int, d: int) -> float | None:
-    """Two-sided Fisher's exact p for [[a, b], [c, d]]; None if a margin is degenerate."""
+    """Two-sided Fisher's exact p for [[a, b], [c, d]]; None if an arm (row) is empty.
+
+    When both arms are non-empty but the pooled count k is 0 or n, the margins
+    admit exactly one table, so the sum below gives p = 1.0 (as SciPy does).
+    """
     n1, n2, k, n = a + b, c + d, a + c, a + b + c + d
-    if n1 == 0 or n2 == 0 or k == 0 or k == n:
+    if n1 == 0 or n2 == 0:
         return None
     denom = math.comb(n, n1)
     p_obs = math.comb(k, a) * math.comb(n - k, n1 - a) / denom
