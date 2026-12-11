@@ -10,6 +10,7 @@ import pytest
 from helpers import Tables, cells
 from trial_penalty_method import MIN_SAMPLE_N_FLOOR, build_report
 from trial_penalty_method.fixture import generate
+from trial_penalty_method.report import build_report_from_units
 
 
 def _report(n_plea: int, n_trial: int) -> dict:
@@ -83,6 +84,31 @@ def test_floor_cannot_be_lowered() -> None:
     t.add_cases(5, method="plea")
     with pytest.raises(ValueError):
         build_report(**t.as_kwargs(), floor=249)
+
+
+@pytest.mark.parametrize("floor", [float("nan"), float("inf"), 300.5, "300"])
+def test_floor_must_be_an_integer(floor: object) -> None:
+    # NaN compares False against everything, so `floor < 250` let it through and
+    # every later `n < floor` was False too: each cell read OK however small it
+    # was. The report schema types min_sample_n_floor as an integer.
+    t = Tables()
+    t.add_cases(5, method="plea")
+    t.add_cases(5, method="trial")
+    with pytest.raises(ValueError, match="min_sample_n_floor"):
+        build_report(**t.as_kwargs(), floor=floor)
+    with pytest.raises(ValueError, match="min_sample_n_floor"):
+        build_report_from_units([], [], floor=floor)
+
+
+def test_floor_may_be_raised() -> None:
+    rep = _report(300, 300)
+    assert {c["status"] for c in rep["cells"]} == {"OK"}
+    t = Tables()
+    t.add_cases(300, method="plea", years=4.0, life_every=50)
+    t.add_cases(300, method="trial", years=9.0, life_every=20)
+    raised = build_report(**t.as_kwargs(), floor=301)
+    assert raised["min_sample_n_floor"] == 301
+    assert {c["status"] for c in raised["cells"]} == {"INCONCLUSIVE"}
 
 
 def test_no_inconclusive_cell_anywhere_carries_an_estimate() -> None:

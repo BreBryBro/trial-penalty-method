@@ -31,6 +31,7 @@ estimate, and no field orders one stratum or group against another.
 from __future__ import annotations
 
 import json
+import numbers
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from itertools import combinations
@@ -342,6 +343,25 @@ def check_report_language(report: Mapping[str, Any]) -> None:
         raise ForbiddenTokenError(found)
 
 
+def check_min_sample_n_floor(floor: object) -> None:
+    """Refuse a floor that is not an integer of at least MIN_SAMPLE_N_FLOOR.
+
+    The floor may be raised, never lowered. A float is refused outright: NaN
+    compares False against every count, so it would pass a `< 250` check and
+    then mark every cell OK however small; the report schema types the floor
+    as an integer.
+    """
+    if (
+        isinstance(floor, bool)
+        or not isinstance(floor, numbers.Integral)
+        or floor < MIN_SAMPLE_N_FLOOR
+    ):
+        raise ValueError(
+            "min_sample_n_floor must be an integer of at least "
+            f"{MIN_SAMPLE_N_FLOOR} (it may be raised, never lowered); got {floor!r}"
+        )
+
+
 def build_report_from_units(
     units: Sequence[UnitRecord],
     joined: Sequence[JoinedCase],
@@ -351,10 +371,7 @@ def build_report_from_units(
     county_coverage: Mapping[str, Mapping[str, int]] | None = None,
     statute_version_boundaries: Sequence[str] = DEFAULT_STATUTE_VERSION_BOUNDARIES,
 ) -> dict[str, Any]:
-    if floor < MIN_SAMPLE_N_FLOOR:
-        raise ValueError(
-            f"the floor may be raised, never lowered below {MIN_SAMPLE_N_FLOOR}"
-        )
+    check_min_sample_n_floor(floor)
     person_of = {(jc.case.county, jc.case.case_number): jc for jc in joined}
 
     # stratum -> dimension -> group -> arm -> case-statute units
@@ -477,10 +494,7 @@ def build_report(
     statute_version_boundaries: Sequence[str] = DEFAULT_STATUTE_VERSION_BOUNDARIES,
 ) -> dict[str, Any]:
     """Run the whole method on three input tables (see schema/)."""
-    if floor < MIN_SAMPLE_N_FLOOR:
-        raise ValueError(
-            f"the floor may be raised, never lowered below {MIN_SAMPLE_N_FLOOR}"
-        )
+    check_min_sample_n_floor(floor)
     check_max_fanout_ratio(max_fanout_ratio)
     built = build_cases(
         charge_dispositions,
