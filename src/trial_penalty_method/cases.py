@@ -112,8 +112,11 @@ def _key(row: Mapping[str, Any]) -> CaseKey:
 
 
 def _method_class_of(row: Mapping[str, Any]) -> str | None:
-    cls = row.get("disposition_method_class")
-    if cls is None and row.get("disposition_method") is not None:
+    # The raw string is read only when the class key is absent; an explicit null
+    # class means no method was recorded (schema/charge_disposition.schema.json).
+    if "disposition_method_class" in row:
+        cls = row["disposition_method_class"]
+    else:
         cls = method_class_for(row.get("disposition_method"))
     if cls is None:
         return None
@@ -280,8 +283,11 @@ def build_cases(
         finite: float | None = None
         term = line.get("incarcerated_term_years")
         if term is not None:
-            term = float(term)
-            if TERM_MIN_EXCLUSIVE < term < TERM_MAX_EXCLUSIVE:
+            try:
+                term = float(term)
+            except OverflowError:  # an integer too large for a float: out of range
+                term = None
+            if term is not None and TERM_MIN_EXCLUSIVE < term < TERM_MAX_EXCLUSIVE:
                 finite = term
         unit_key = (key[0], key[1], statute, labels[idx])
         unit_terms[unit_key].append(finite)

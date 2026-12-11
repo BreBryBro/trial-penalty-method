@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from helpers import Tables
 from trial_penalty_method import build_report
@@ -72,6 +74,29 @@ def test_raw_method_strings_use_the_pre_registered_map() -> None:
     assert method_class_for("") is None and method_class_for(None) is None
 
 
+def test_explicit_null_method_class_is_not_derived_from_the_raw_string() -> None:
+    # null = no method recorded; the raw string is read only when the class key
+    # is absent (schema/charge_disposition.schema.json, DATA-DICTIONARY.md).
+    null_class = {
+        **_charge("SYN-1", None),
+        "disposition_method": "Jury Trial",
+    }
+    built = build_cases(
+        [null_class, _charge("SYN-1", "plea")], [_line("SYN-1", 3.0)]
+    )
+    assert [c.method for c in built.cases] == ["plea"]
+    assert built.coverage["charge_rows_without_method_class"] == 1
+
+    absent_class = {
+        k: v for k, v in null_class.items() if k != "disposition_method_class"
+    }
+    built = build_cases(
+        [absent_class, _charge("SYN-1", "plea")], [_line("SYN-1", 3.0)]
+    )
+    assert [c.method for c in built.cases] == ["trial"]
+    assert built.coverage["charge_rows_without_method_class"] == 0
+
+
 def test_terms_outside_the_open_interval_never_count_as_finite() -> None:
     charges = [_charge("SYN-1", "plea"), _charge("SYN-2", "plea")]
     lines = [
@@ -84,6 +109,18 @@ def test_terms_outside_the_open_interval_never_count_as_finite() -> None:
     by_case = {u.case_number: u.finite_years for u in built.units}
     assert by_case == {"SYN-1": None, "SYN-2": 7.0}
     assert built.coverage["cases_in_analysis"] == 2
+
+
+def test_an_integer_term_too_large_for_a_float_is_out_of_range() -> None:
+    # A JSON integer such as 10**309 parses to a Python int that float() cannot
+    # convert. It lies outside (0, 200), so it is not a finite term, like 1e309.
+    huge = json.loads("1" + "0" * 309)
+    assert isinstance(huge, int)
+    charges = [_charge("SYN-1", "plea"), _charge("SYN-2", "plea")]
+    lines = [_line("SYN-1", huge), _line("SYN-2", -huge), _line("SYN-2", 7.0)]
+    built = build_cases(charges, lines)
+    by_case = {u.case_number: u.finite_years for u in built.units}
+    assert by_case == {"SYN-1": None, "SYN-2": 7.0}
 
 
 def test_case_without_sentence_lines_is_excluded_and_counted() -> None:
