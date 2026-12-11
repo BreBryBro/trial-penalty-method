@@ -236,3 +236,92 @@ def test_join_coverage_is_reported() -> None:
     assert j["matched_cases_by_source"] == {"vendor": 6, "scrape": 3}
     assert j["join_coverage"] == pytest.approx(0.9)
     assert j["fanout_ratio"] == 1.0 and j["fanout_cases_excluded"] == 0
+
+
+def _person(doc: str, source: str = "vendor") -> dict:
+    return {
+        "doc_number": doc,
+        "source": source,
+        "race": "Synthetic Group A",
+        "sex": "M",
+    }
+
+
+def test_case_with_two_doc_numbers_is_fan_out_even_when_neither_matches() -> None:
+    built = build_cases(
+        [_charge("SYN-1", "plea")],
+        [_line("SYN-1", 3.0, doc="SYN1"), _line("SYN-1", 4.0, doc="SYN2")],
+    )
+    res = resolve_people([_person("SYN9")])
+    with pytest.raises(FanOutError):
+        join_cases(built.cases, res)
+    # Above the default bound the case is excluded as fan-out, never placed in
+    # demographic_unknown.
+    j = join_cases(built.cases, res, max_fanout_ratio=2.0)
+    assert j.joined == ()
+    assert j.coverage["fanout_cases_excluded"] == 1
+    assert j.coverage["cases_unmatched"] == 0
+    assert j.coverage["demographic_unknown_cases"] == 0
+
+
+def test_case_with_one_unmatched_doc_number_stays_demographic_unknown() -> None:
+    built = build_cases([_charge("SYN-1", "plea")], [_line("SYN-1", 3.0, doc="SYN1")])
+    j = join_cases(built.cases, resolve_people([_person("SYN9")]))
+    assert [(jc.race, jc.sex, jc.source) for jc in j.joined] == [
+        ("demographic_unknown", "demographic_unknown", None)
+    ]
+    assert j.coverage["cases_unmatched"] == 1
+    assert j.coverage["fanout_cases_excluded"] == 0
+
+
+@pytest.mark.parametrize("bound", [float("nan"), float("inf"), float("-inf"), 0.5, 0.0])
+def test_fanout_bound_must_be_finite_and_at_least_one(bound: float) -> None:
+    built = build_cases([_charge("SYN-1", "plea")], [_line("SYN-1", 3.0, doc="SYN1")])
+    res = resolve_people([_person("SYN9")])
+    with pytest.raises(ValueError, match="max_fanout_ratio") as err:
+        join_cases(built.cases, res, max_fanout_ratio=bound)
+    assert not isinstance(err.value, FanOutError)
+    # build_report refuses the bound before it reads any input row: this charge
+    # row would otherwise fail on its blank county.
+    blank_county = [
+        {"county": " ", "case_number": "SYN-1", "disposition_method_class": "plea"}
+    ]
+    with pytest.raises(ValueError, match="max_fanout_ratio"):
+        build_report(blank_county, [], [], max_fanout_ratio=bound)
+
+
+def test_report_json_refuses_non_finite_numbers() -> None:
+    from trial_penalty_method import render_json
+
+    for value in (float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            render_json({"coverage": {"max_fanout_ratio": value}})
+
+
+def test_join_coverage_counts_only_cases_that_receive_demographics() -> None:
+    # Above the default bound: one fan-out case with both DOC numbers matched,
+    # one matched case, one unmatched case.
+    built = build_cases(
+        [_charge("SYN-1", "plea"), _charge("SYN-2", "plea"), _charge("SYN-3", "trial")],
+        [
+            _line("SYN-1", 3.0, doc="SYN1"),
+            _line("SYN-1", 4.0, doc="SYN2"),
+            _line("SYN-2", 5.0, doc="SYN3"),
+            _line("SYN-3", 6.0, doc="SYN4"),
+        ],
+    )
+    res = resolve_people([_person("SYN1"), _person("SYN2"), _person("SYN3")])
+    j = join_cases(built.cases, res, max_fanout_ratio=2.0)
+    c = j.coverage
+    assert len(j.joined) == 2
+    assert c["matched_cases"] == 1
+    assert c["matched_cases_by_source"] == {"vendor": 1, "scrape": 0}
+    assert c["matched_cases"] == sum(c["matched_cases_by_source"].values())
+    assert c["join_coverage"] == pytest.approx(1 / 3)
+    assert c["fanout_cases_excluded"] == 1 and c["cases_unmatched"] == 1
+    assert c["candidate_cases"] == (
+        c["matched_cases"] + c["demographic_unknown_cases"] + c["fanout_cases_excluded"]
+    )
+    # The ratio still counts every matched person row against every case with a
+    # match: (2 + 1) / 2.
+    assert c["fanout_ratio"] == pytest.approx(1.5)

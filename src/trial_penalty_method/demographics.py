@@ -19,6 +19,7 @@ Rules (METHOD.md sections 4 and 5):
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -37,6 +38,14 @@ DEFAULT_MAX_FANOUT_RATIO = 1.0
 
 class FanOutError(ValueError):
     """The join produced more matches than candidates allow; no number may be trusted."""
+
+
+def check_max_fanout_ratio(bound: float) -> None:
+    """Refuse a fan-out bound that is not a finite number of at least 1.0."""
+    if not (math.isfinite(bound) and bound >= 1.0):
+        raise ValueError(
+            f"max_fanout_ratio must be a finite number of at least 1.0; got {bound!r}"
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,9 +117,11 @@ def join_cases(
     *,
     max_fanout_ratio: float = DEFAULT_MAX_FANOUT_RATIO,
 ) -> JoinResult:
+    check_max_fanout_ratio(max_fanout_ratio)
     joined: list[JoinedCase] = []
     candidates = len(cases)
-    matched_cases = 0
+    matched_cases = 0  # cases assigned a person's demographics
+    cases_with_a_match = 0  # cases with at least one matched person, fan-out included
     match_rows = 0
     no_doc = 0
     unmatched = 0
@@ -126,22 +137,24 @@ def join_cases(
         hits = [
             resolution.people[d] for d in case.doc_numbers if d in resolution.people
         ]
+        if hits:
+            cases_with_a_match += 1
+            match_rows += len(hits)
+        if len(case.doc_numbers) > 1:
+            fanout_cases += 1
+            continue  # fan-out whether or not any DOC number matched; counted below
         if not hits:
             unmatched += 1
             joined.append(
                 JoinedCase(case, DEMOGRAPHIC_UNKNOWN, DEMOGRAPHIC_UNKNOWN, None)
             )
             continue
-        matched_cases += 1
-        match_rows += len(hits)
-        if len(case.doc_numbers) > 1:
-            fanout_cases += 1
-            continue  # never assigned a group; counted below
         p = hits[0]
+        matched_cases += 1
         by_source[p.source] += 1
         joined.append(JoinedCase(case, p.race, p.sex, p.source))
 
-    ratio = (match_rows / matched_cases) if matched_cases else 0.0
+    ratio = (match_rows / cases_with_a_match) if cases_with_a_match else 0.0
     coverage = {
         "candidate_cases": candidates,
         "matched_cases": matched_cases,
