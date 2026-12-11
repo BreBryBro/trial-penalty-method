@@ -41,6 +41,7 @@ from .cases import DEFAULT_STATUTE_VERSION_BOUNDARIES, UnitRecord, build_cases
 from .demographics import (
     DEFAULT_MAX_FANOUT_RATIO,
     JoinedCase,
+    check_max_fanout_ratio,
     join_cases,
     resolve_people,
 )
@@ -411,6 +412,7 @@ def build_report(
         raise ValueError(
             f"the floor may be raised, never lowered below {MIN_SAMPLE_N_FLOOR}"
         )
+    check_max_fanout_ratio(max_fanout_ratio)
     built = build_cases(
         charge_dispositions,
         sentence_lines,
@@ -430,4 +432,9 @@ def build_report(
 
 
 def render_json(report: Mapping[str, Any]) -> str:
-    return json.dumps(report, indent=2, sort_keys=False, ensure_ascii=False) + "\n"
+    return (
+        json.dumps(
+            report, indent=2, sort_keys=False, ensure_ascii=False, allow_nan=False
+        )
+        + "\n"
+    )
