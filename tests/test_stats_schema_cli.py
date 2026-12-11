@@ -51,6 +51,31 @@ def test_fisher_matches_scipy() -> None:
     assert fisher_exact_2x2(3, 1, 1, 3) == pytest.approx(34 / 70, rel=1e-12)
 
 
+def test_fisher_with_no_events_or_all_events_pooled_is_one() -> None:
+    # Both arms non-empty, and the pooled event count is 0 or n: the margins
+    # admit exactly one table, so the two-sided p is 1.0, as in SciPy.
+    for table in [(0, 250, 0, 250), (0, 1, 0, 1), (3, 0, 7, 0), (250, 0, 260, 0)]:
+        a, b, c, d = table
+        ref = sps.fisher_exact([[a, b], [c, d]], alternative="two-sided").pvalue
+        assert ref == 1.0
+        assert fisher_exact_2x2(a, b, c, d) == 1.0
+    # An empty arm still has no test.
+    assert fisher_exact_2x2(0, 0, 3, 4) is None
+    assert fisher_exact_2x2(2, 3, 0, 0) is None
+
+
+def test_share_cell_with_no_life_death_unit_reports_fisher_p_of_one() -> None:
+    t = Tables()
+    t.add_cases(250, method="plea")
+    t.add_cases(250, method="trial")
+    rep = build_report(**t.as_kwargs())
+    (share,) = cells(rep, dimension="all", outcome="life_death_share")
+    assert share["status"] == "OK"
+    assert share["estimate"]["test"] == "fisher_exact_two_sided"
+    assert share["estimate"]["p_value"] == 1.0
+    assert list(_validator("report").iter_errors(json.loads(json.dumps(rep)))) == []
+
+
 def test_wilson_contains_the_point_and_clamps() -> None:
     lo, hi = wilson_ci(30, 300)
     assert lo < 0.1 < hi
