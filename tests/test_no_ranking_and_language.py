@@ -143,6 +143,14 @@ def test_warning_is_the_only_exemption() -> None:
     assert find_forbidden_tokens(CAUSAL_USE_WARNING + " bias") == ["bias"]
 
 
+def test_only_the_exact_warning_text_is_exempt() -> None:
+    # A copy of the warning in another case is not the exact text, so its
+    # tokens are reported.
+    expected = find_forbidden_tokens(CAUSAL_USE_WARNING, exempt=())
+    assert find_forbidden_tokens(CAUSAL_USE_WARNING.lower()) == expected
+    assert find_forbidden_tokens(CAUSAL_USE_WARNING.upper()) == expected
+
+
 def test_warning_negates_the_causal_and_attributive_readings() -> None:
     w = CAUSAL_USE_WARNING.lower()
     for phrase in (

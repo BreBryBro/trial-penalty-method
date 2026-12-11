@@ -28,7 +28,7 @@
     },
     "causal_use_warning": {
       "type": "string",
-      "minLength": 1
+      "const": "DESCRIPTIVE USE ONLY: these figures are associations between how a case was resolved (plea or trial) and its recorded sentence, and demographic-disparity associations within legally relevant strata. They are not estimates of any causal effect of going to trial or of any demographic characteristic. They are not evidence of discrimination, disparate treatment, intent, animus, or bias by any person, court, or county. Residual confounding remains (charge severity, criminal history and other factors are not fully captured by the strata); no figure here is a causal estimate."
     },
     "min_sample_n_floor": {
       "type": "integer",
@@ -131,68 +131,10 @@
             ],
             "properties": {
               "plea": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "n_units",
-                  "n_lines",
-                  "n_life_death",
-                  "n_finite_term"
-                ],
-                "properties": {
-                  "n_units": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Case-statute units in the arm (one per case per statute and version)."
-                  },
-                  "n_lines": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Sentence lines collapsed into those units."
-                  },
-                  "n_life_death": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Units with any line flagged life, death or life without parole."
-                  },
-                  "n_finite_term": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
-                  }
-                }
+                "$ref": "#/$defs/armCounts"
               },
               "trial": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "n_units",
-                  "n_lines",
-                  "n_life_death",
-                  "n_finite_term"
-                ],
-                "properties": {
-                  "n_units": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Case-statute units in the arm (one per case per statute and version)."
-                  },
-                  "n_lines": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Sentence lines collapsed into those units."
-                  },
-                  "n_life_death": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Units with any line flagged life, death or life without parole."
-                  },
-                  "n_finite_term": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
-                  }
-                }
+                "$ref": "#/$defs/armCounts"
               }
             }
           },
@@ -624,68 +566,10 @@
                 ],
                 "properties": {
                   "plea": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "n_units",
-                      "n_lines",
-                      "n_life_death",
-                      "n_finite_term"
-                    ],
-                    "properties": {
-                      "n_units": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Case-statute units in the arm (one per case per statute and version)."
-                      },
-                      "n_lines": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Sentence lines collapsed into those units."
-                      },
-                      "n_life_death": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with any line flagged life, death or life without parole."
-                      },
-                      "n_finite_term": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
-                      }
-                    }
+                    "$ref": "#/$defs/armCounts"
                   },
                   "trial": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "n_units",
-                      "n_lines",
-                      "n_life_death",
-                      "n_finite_term"
-                    ],
-                    "properties": {
-                      "n_units": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Case-statute units in the arm (one per case per statute and version)."
-                      },
-                      "n_lines": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Sentence lines collapsed into those units."
-                      },
-                      "n_life_death": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with any line flagged life, death or life without parole."
-                      },
-                      "n_finite_term": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
-                      }
-                    }
+                    "$ref": "#/$defs/armCounts"
                   }
                 }
               },
@@ -698,68 +582,10 @@
                 ],
                 "properties": {
                   "plea": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "n_units",
-                      "n_lines",
-                      "n_life_death",
-                      "n_finite_term"
-                    ],
-                    "properties": {
-                      "n_units": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Case-statute units in the arm (one per case per statute and version)."
-                      },
-                      "n_lines": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Sentence lines collapsed into those units."
-                      },
-                      "n_life_death": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with any line flagged life, death or life without parole."
-                      },
-                      "n_finite_term": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
-                      }
-                    }
+                    "$ref": "#/$defs/armCounts"
                   },
                   "trial": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "n_units",
-                      "n_lines",
-                      "n_life_death",
-                      "n_finite_term"
-                    ],
-                    "properties": {
-                      "n_units": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Case-statute units in the arm (one per case per statute and version)."
-                      },
-                      "n_lines": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Sentence lines collapsed into those units."
-                      },
-                      "n_life_death": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with any line flagged life, death or life without parole."
-                      },
-                      "n_finite_term": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
-                      }
-                    }
+                    "$ref": "#/$defs/armCounts"
                   }
                 }
               }
@@ -1017,6 +843,40 @@
             }
           }
         ]
+      }
+    }
+  },
+  "$defs": {
+    "armCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_units",
+        "n_lines",
+        "n_life_death",
+        "n_finite_term"
+      ],
+      "properties": {
+        "n_units": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Case-statute units in the arm (one per case per statute and version)."
+        },
+        "n_lines": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Sentence lines collapsed into those units."
+        },
+        "n_life_death": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Units with any line flagged life, death or life without parole."
+        },
+        "n_finite_term": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Units with a finite term: the longest line term in (0, 200) years, and no life/death line."
+        }
       }
     }
   }

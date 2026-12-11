@@ -3,17 +3,20 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import math
+from itertools import product
 from pathlib import Path
 
 import numpy as np
 import pytest
 from helpers import Tables, cells
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, FormatChecker
 from scipy import stats as sps
-from trial_penalty_method import build_report
+from trial_penalty_method import CAUSAL_USE_WARNING, build_report
 from trial_penalty_method.__main__ import main
+from trial_penalty_method.cases import build_cases
 from trial_penalty_method.fixture import generate
 from trial_penalty_method.stats import (
     cohens_d,
@@ -36,7 +39,9 @@ SCHEMA = ROOT / "schema"
 def _validator(name: str) -> Draft202012Validator:
     schema = json.loads((SCHEMA / f"{name}.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema)
+    # Format assertion is off by default in JSON Schema 2020-12; enable it so
+    # "format": "date" rejects a date such as 2026-02-30.
+    return Draft202012Validator(schema, format_checker=FormatChecker())
 
 
 # ------------------------------------------------------------------ statistics
@@ -205,6 +210,147 @@ def test_schema_enums_match_the_code() -> None:
     )
     sex_enum = {s.lower() for s in pd["items"]["properties"]["sex"]["enum"] if s}
     assert sex_enum == set(SEX_MAP)
+
+
+def _charge_row(**over: object) -> dict:
+    row = {
+        "county": "SYNTHETIC COUNTY A",
+        "case_number": "SYN-1",
+        "offense_date": "2021-06-01",
+        "disposition_method_class": "plea",
+    }
+    return {**row, **over}
+
+
+def _line_row(**over: object) -> dict:
+    row = {
+        "county": "SYNTHETIC COUNTY A",
+        "case_number": "SYN-1",
+        "doc_number": "SYN1",
+        "statute": "SYN-STATUTE-1",
+        "sentence_date": "2022-01-15",
+        "incarcerated_term_years": 5.0,
+        "is_life": False,
+        "is_death": False,
+        "is_lwop": False,
+    }
+    return {**row, **over}
+
+
+def _build_accepts(charges: list, lines: list) -> bool:
+    try:
+        build_cases(charges, lines)
+    except ValueError:
+        return False
+    return True
+
+
+def test_input_schemas_accept_a_county_or_case_number_exactly_when_the_code_does() -> (
+    None
+):
+    # Whitespace-only keys used to pass the schema and then stop the run.
+    texts = ["".join(p) for n in range(1, 4) for p in product("A \t\n", repeat=n)]
+    for field in ("county", "case_number"):
+        for text in texts:
+            charge = _charge_row(**{field: text})
+            line = _line_row(**{field: text})
+            assert _validator("charge_disposition").is_valid([charge]) == (
+                _build_accepts([charge], [])
+            ), (field, text)
+            assert _validator("sentence_line").is_valid([line]) == (
+                _build_accepts([], [line])
+            ), (field, text)
+    assert not _validator("charge_disposition").is_valid([_charge_row(county="   ")])
+    assert not _validator("sentence_line").is_valid([_line_row(case_number=" \t")])
+
+
+def test_person_doc_number_schema_accepts_exactly_what_the_join_can_key() -> None:
+    from trial_penalty_method.taxonomy import unpad_doc_number
+
+    v = _validator("person_demographic")
+    for n in range(5):
+        for chars in product(("0", "7", "S", " ", "\t", "\n"), repeat=n):
+            doc = "".join(chars)
+            row = {"doc_number": doc, "source": "vendor", "race": None, "sex": None}
+            assert v.is_valid([row]) == (unpad_doc_number(doc) is not None), repr(doc)
+    row = {"doc_number": "000", "source": "vendor", "race": None, "sex": None}
+    assert not v.is_valid([row])
+    assert v.is_valid([{**row, "doc_number": "000123"}])
+
+
+def test_person_doc_number_pattern_does_not_backtrack_on_long_padding() -> None:
+    # The blank/all-zero lookahead once had two adjacent `\s*` repetitions
+    # (`\s*0*\s*`), which retry quadratically on a long run of whitespace:
+    # 50,000 spaces took about 8 s. One-or-more zeros between them keeps the
+    # same language with linear matching. The 1 s budget is far above the
+    # fixed pattern's cost and far below the old one's.
+    import time
+
+    v = _validator("person_demographic")
+    row = {
+        "doc_number": " " * 50_000 + "7",
+        "source": "vendor",
+        "race": None,
+        "sex": None,
+    }
+    started = time.perf_counter()
+    assert v.is_valid([row])
+    assert time.perf_counter() - started < 1.0
+
+
+def test_input_schemas_reject_an_impossible_calendar_date() -> None:
+    assert not _validator("charge_disposition").is_valid(
+        [_charge_row(offense_date="2026-02-30")]
+    )
+    assert _validator("charge_disposition").is_valid(
+        [_charge_row(offense_date="2026-02-28")]
+    )
+    assert not _validator("sentence_line").is_valid(
+        [_line_row(sentence_date="2026-02-30")]
+    )
+    assert _validator("sentence_line").is_valid([_line_row(sentence_date=None)])
+
+
+def test_report_schema_pins_the_exact_warning() -> None:
+    schema = json.loads((SCHEMA / "report.schema.json").read_text(encoding="utf-8"))
+    assert schema["properties"]["causal_use_warning"]["const"] == CAUSAL_USE_WARNING
+    t = Tables()
+    t.add_cases(2, method="plea")
+    rep = json.loads(json.dumps(build_report(**t.as_kwargs())))
+    v = _validator("report")
+    assert v.is_valid(rep)
+    for other in ("See notes", CAUSAL_USE_WARNING.lower(), CAUSAL_USE_WARNING + " "):
+        assert not v.is_valid({**rep, "causal_use_warning": other}), other
+
+
+def test_report_schema_checks_every_arm_count_object() -> None:
+    t = Tables()
+    for race in ("Synthetic Group A", "Synthetic Group B"):
+        t.add_cases(2, method="plea", race=race)
+        t.add_cases(2, method="trial", race=race)
+    rep = json.loads(json.dumps(build_report(**t.as_kwargs())))
+    v = _validator("report")
+    assert v.is_valid(rep) and rep["group_contrasts"]
+    paths = [("cells", 0, "arms", arm) for arm in ("plea", "trial")] + [
+        ("group_contrasts", 0, "sides", side, arm)
+        for side in ("group_a", "group_b")
+        for arm in ("plea", "trial")
+    ]
+    mutations = [
+        lambda o: o.pop("n_units"),
+        lambda o: o.update(n_lines=-1),
+        lambda o: o.update(n_life_death=1.5),
+        lambda o: o.update(n_finite_term="3"),
+        lambda o: o.update(extra=0),
+    ]
+    for path in paths:
+        for mutate in mutations:
+            bad = copy.deepcopy(rep)
+            obj = bad
+            for key in path:
+                obj = obj[key]
+            mutate(obj)
+            assert not v.is_valid(bad), path
 
 
 # ------------------------------------------------------------------ fixture and CLI

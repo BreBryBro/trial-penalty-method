@@ -77,10 +77,12 @@ def find_forbidden_tokens(
 ) -> list[str]:
     """Return the sorted forbidden substrings present in ``text``.
 
-    ``exempt`` phrases are blanked out first. The default exempts only the exact
-    CAUSAL_USE_WARNING string; the same token anywhere else is still reported.
+    ``exempt`` phrases are blanked out first, matched exactly (case included), and
+    only then is the rest lower-cased for the token scan. The default exempts only
+    the exact CAUSAL_USE_WARNING string; the same token anywhere else, including
+    in a copy of the warning in another case, is still reported.
     """
-    haystack = text.lower()
     for phrase in exempt:
-        haystack = haystack.replace(phrase.lower(), " ")
+        text = text.replace(phrase, " ")
+    haystack = text.lower()
     return sorted({token for token in FORBIDDEN_TOKENS if token in haystack})

@@ -6,7 +6,11 @@ validates the synthetic fixture and a generated report against the schema files.
 
 Each input table is a JSON array of objects. A case is identified by `county` plus `case_number`;
 `county` is upper-cased and its whitespace collapsed before use, so it must match across tables
-after that normalization. Dates are ISO dates, `YYYY-MM-DD`.
+after that normalization. "Not blank" means at least one character other than whitespace.
+
+Dates are ISO dates, `YYYY-MM-DD`, and must be real calendar dates. The schema marks them
+`"format": "date"`; a JSON Schema validator checks that only when format assertion is enabled (the
+tests enable it), and the code rejects an impossible date when it reads the row.
 
 ## Statute versions: working assumption
 
@@ -24,8 +28,8 @@ The effective date comes from the history note on 21 O.S. §§ 20A-20L and 20O-2
 
 | Field                      | Type           | Allowed values                                                     | Meaning                                                                                                        |
 | -------------------------- | -------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `county`                   | string         | non-empty                                                          | County of the court case                                                                                       |
-| `case_number`              | string         | non-empty                                                          | Court case number                                                                                              |
+| `county`                   | string         | not blank                                                          | County of the court case                                                                                       |
+| `case_number`              | string         | not blank                                                          | Court case number                                                                                              |
 | `offense_date`             | date or null   | ISO date                                                           | Offense date of the charge. Used only to settle the statute version, under the working assumption above (METHOD.md section 7) |
 | `disposition_method_class` | string or null | `plea`, `trial`, `prosecutor_initiated`, `judicial`, `other`, null | How the charge was resolved. null = no method recorded; the charge is not read for the case's method          |
 | `disposition_method`       | string or null | any OSCN `disposition_method` string                               | Used only when `disposition_method_class` is absent; mapped by the table in `taxonomy.py`, unknown -> `other` |
@@ -40,8 +44,8 @@ otherwise its finite term is the longest line term strictly between 0 and 200 ye
 
 | Field                     | Type           | Allowed values | Meaning                                                                                                                                           |
 | ------------------------- | -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `county`                  | string         | non-empty      | County of the court case                                                                                                                          |
-| `case_number`             | string         | non-empty      | Court case number                                                                                                                                 |
+| `county`                  | string         | not blank      | County of the court case                                                                                                                          |
+| `case_number`             | string         | not blank      | Court case number                                                                                                                                 |
 | `doc_number`              | string or null | any            | DOC number of the person sentenced; leading zeros are stripped before joining                                                                    |
 | `statute`                 | string or null | any            | Statute code on the line, reduced to its base section before use (METHOD.md section 7). null or blank: the line is excluded and counted         |
 | `sentence_date`           | date or null   | ISO date       | Date recorded for the sentence. Used only when the case's offense dates cannot settle the statute version                                       |
@@ -54,7 +58,7 @@ otherwise its finite term is the longest line term strictly between 0 and 200 ye
 
 | Field        | Type           | Allowed values                        | Meaning                                                                                              |
 | ------------ | -------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `doc_number` | string         | non-empty                             | DOC number; leading zeros are stripped before joining                                                |
+| `doc_number` | string         | not blank, not only zeros             | DOC number; leading zeros are stripped before joining                                                |
 | `source`     | string         | `vendor`, `scrape`                    | `vendor` = ODOC's public vendor extract; `scrape` = the ODOC public offender lookup page             |
 | `race`       | string or null | the published categories, verbatim    | Surrounding whitespace is trimmed first; null, empty and `Not Reported` -> `unknown`; every other value is kept exactly as published. The exact values `unknown` and `demographic_unknown` are reserved for the missing-data buckets and are rejected; `Unknown`, `UNKNOWN` and other spellings are published categories |
 | `sex`        | string or null | `M`, `F`, `U`, `Male`, `Female`, null | `M`/`Male` -> `Male`; `F`/`Female` -> `Female`; `U`/null -> `unknown`; any other value is an error   |
