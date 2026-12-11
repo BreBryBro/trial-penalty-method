@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/BreBryBro/trial-penalty-method/schema/person_demographic.schema.json",
+  "$id": "https://github.com/ParaProServices/trial-penalty-method/schema/person_demographic.schema.json",
   "title": "person_demographic",
   "description": "One row per person per source. Race and sex exactly as the source publishes them.",
   "type": "array",

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Seeded generator of clearly fake input tables.
 
 Every value is synthetic. Counties are named ``SYNTHETIC COUNTY A``..., case

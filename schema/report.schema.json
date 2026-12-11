@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/BreBryBro/trial-penalty-method/schema/report.schema.json",
+  "$id": "https://github.com/ParaProServices/trial-penalty-method/schema/report.schema.json",
   "title": "report",
   "description": "Output of the method. Descriptive only; the causal_use_warning travels with every report.",
   "type": "object",

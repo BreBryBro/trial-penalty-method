@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Pre-registered, unit-tested value maps.
 
 - METHOD_CLASS_MAP: OSCN ``disposition_method`` strings to an actor/mode class.

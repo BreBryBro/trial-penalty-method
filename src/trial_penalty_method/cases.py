@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Build the analysis records from charge dispositions and sentence lines.
 
 Rules (METHOD.md sections 3 and 7):

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Small builders for hand-made synthetic input tables used by the tests."""
 
 from __future__ import annotations
